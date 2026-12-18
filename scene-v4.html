@@ -82,11 +82,24 @@ function hills(g,c=0x7fae6b){
 }
 function house(x,z,wall,roofC,s=1){
  const g=new THREE.Group();
- g.add(box(3.2,2.1,2.6,wall,0,1.05,0));
- const roof=cone(2.75,1.5,roofC,0,2.85,0,4);roof.rotation.y=Math.PI/4;roof.scale.set(1.18,1,0.98);g.add(roof);
- g.add(box(0.72,1.25,0.08,0x6b4a2a,-0.7,0.63,1.32));
- g.add(box(0.78,0.78,0.08,0xbfe3f5,0.75,1.35,1.32));
- g.add(box(0.86,0.1,0.1,0xffffff,0.75,1.78,1.33));g.add(box(0.86,0.1,0.1,0xffffff,0.75,0.92,1.33));
+ g.add(box(4.1,0.35,3.3,0xb8a888,0,0.17,0));
+ g.add(box(3.9,2.9,3.1,wall,0,1.78,0));
+ for(let i=0;i<5;i++){const trim=box(3.94,0.05,3.14,wall,0,0.75+i*0.52,0);g.add(trim);}
+ const roof=cone(3.5,1.9,roofC,0,4.15,0,4);roof.rotation.y=Math.PI/4;roof.scale.set(1.2,1,0.98);g.add(roof);
+ for(let i=0;i<4;i++){const tr=cone(3.52-i*0.72,0.34,i%2?roofC:0x8a3320,0,3.45+i*0.42,0,4);
+  tr.rotation.y=Math.PI/4;tr.scale.set(1.2,1,0.98);g.add(tr);}
+ g.add(box(0.5,1.0,0.5,0xa8573c,1.25,4.35,-0.5));
+ g.add(box(0.95,2.15,0.1,0x6b4a2a,-0.85,1.42,1.58));
+ g.add(box(0.8,1.95,0.06,0x7d5527,-0.85,1.42,1.64));
+ g.add(sph(0.07,0xf7c948,-0.55,1.42,1.7));
+ g.add(box(1.15,0.14,0.5,0x9a683c,-0.85,0.4,1.8));
+ [[0.85,2.0],[-0.85,2.75]].forEach(wp=>{
+  g.add(box(1.0,1.0,0.09,0xffffff,wp[0],wp[1],1.58));
+  g.add(box(0.86,0.86,0.1,0xbfe3f5,wp[0],wp[1],1.6));
+  g.add(box(0.07,0.86,0.11,0xffffff,wp[0],wp[1],1.62));
+  g.add(box(0.86,0.07,0.11,0xffffff,wp[0],wp[1],1.62));
+  g.add(box(0.2,0.86,0.11,0xf2a7b8,wp[0]-0.3,wp[1],1.63));
+  g.add(box(0.2,0.86,0.11,0xf2a7b8,wp[0]+0.3,wp[1],1.63));});
  g.position.set(x,0,z);g.scale.setScalar(s);return g;
 }
 function fence(g,x0,x1,z){
@@ -147,7 +160,7 @@ function faceKind(expr,hairC,skin){
    bl.material=new THREE.MeshStandardMaterial({color:0xe08a5a,roughness:1,transparent:true,opacity:0.55});
    bl.castShadow=false;g.add(bl);
  });
- g.add(sph(0.075,0xa5683e,0,-0.06,0.615,0.9,1.05,0.8));
+ g.add(sph(0.085,0xa5683e,0,-0.07,0.62,0.95,1.1,0.85));g.add(sph(0.035,0x8a522e,-0.04,-0.13,0.68));g.add(sph(0.035,0x8a522e,0.04,-0.13,0.68));
  const mo=mouthKind(expr);mo.position.set(0,expr==='sedih'||expr==='capek'?-0.3:-0.24,0.575);g.add(mo);
  if(expr==='capek'){const drop=sph(0.06,0x7ec8f2,0.52,0.28,0.42,0.8,1.35,0.8);
    drop.material=new THREE.MeshStandardMaterial({color:0x7ec8f2,roughness:0.25});g.add(drop);}
@@ -160,7 +173,9 @@ function character(o={}){
  const g=new THREE.Group();
  function leg(side){
    const lg=new THREE.Group();lg.position.set(0.21*side,0.86,0);
-   lg.add(cap3(0.155,0.42,pants,0,-0.32,0));
+   lg.add(sph(0.19,pants,0,-0.02,0,1,0.9,1));
+   lg.add(cap3(0.16,0.4,pants,0,-0.3,0));
+   lg.add(sph(0.145,pants,0,-0.55,0.02));
    const shoe=new THREE.Group();shoe.position.set(0,-0.74,0.05);
    shoe.add(sph(0.17,0xf5f0e6,0,0,0.06,0.95,0.62,1.65));
    shoe.add(box(0.3,0.045,0.52,0xe8dcc4,0,-0.085,0.07));
@@ -168,8 +183,11 @@ function character(o={}){
  }
  const legL=leg(-1),legR=leg(1);
  const torso=new THREE.Group();g.add(torso);
- torso.add(sph(0.52,shirt,0,1.32,0,1.02,1.12,0.82));
+ torso.add(sph(0.52,shirt,0,1.34,0,1.04,1.16,0.84));
+ torso.add(sph(0.42,shirt,0,1.72,0,1.12,0.62,0.86));
  torso.add(cyl(0.47,0.5,0.16,0xf7c948,0,0.94,0,28));
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.065,12,28),M(shirt,0.8));
+ collar.position.set(0,1.87,0);collar.rotation.x=Math.PI/2;collar.castShadow=true;torso.add(collar);
  if(shirt===0xf2762e){
    const emb=new THREE.Group();emb.position.set(0,1.42,0.425);
    emb.add(sph(0.15,0xfdf6e0,0,0,0,1,1,0.28));
@@ -181,20 +199,28 @@ function character(o={}){
  }
  function arm(side){
    const ag=new THREE.Group();ag.position.set(0.5*side,1.62,0);
-   ag.add(sph(0.19,shirt,0.03*side,-0.05,0,1,1.15,1));
-   ag.add(cap3(0.115,0.42,skin,0.05*side,-0.42,0));
-   ag.add(sph(0.135,skin,0.06*side,-0.78,0,0.95,1.1,0.95));
+   ag.add(sph(0.21,shirt,-0.02*side,-0.03,0,1.1,1.2,1.05));
+   ag.add(cap3(0.13,0.34,shirt,0.04*side,-0.28,0));
+   ag.add(sph(0.125,skin,0.05*side,-0.5,0));
+   ag.add(cap3(0.11,0.3,skin,0.06*side,-0.68,0));
+   ag.add(sph(0.14,skin,0.07*side,-0.9,0,0.95,1.12,0.95));
+   ag.add(sph(0.07,skin,0.16*side,-0.86,0.07));
    ag.rotation.z=0.14*side;
    torso.add(ag);return ag;
  }
  const armL=arm(-1),armR=arm(1);
- g.add(cyl(0.16,0.18,0.22,skin,0,1.92,0,20));
- const headG=new THREE.Group();headG.position.set(0,2.48,0);g.add(headG);
- headG.add(sph(0.62,skin,0,0,0,0.98,1.02,0.96));
+ const neck=cyl(0.2,0.24,0.62,skin,0,1.98,0,22);g.add(neck);
+ g.add(sph(0.3,skin,0,1.82,0,1.25,0.62,0.95));
+ const headG=new THREE.Group();headG.position.set(0,2.42,0);g.add(headG);
+ headG.add(cyl(0.19,0.22,0.55,skin,0,-0.42,0,20));
+ headG.add(sph(0.62,skin,0,0,0,0.98,1.04,0.96));
  [-0.6,0.6].forEach(x=>headG.add(sph(0.13,skin,x,-0.02,0,0.55,0.85,0.8)));
- headG.add(sph(0.655,hairC,0,0.17,-0.07,1.0,0.86,1.0));
- for(let i=-2;i<=2;i++)headG.add(sph(0.17,hairC,i*0.21,0.42-Math.abs(i)*0.045,0.47,1.05,0.8,0.8));
- headG.add(sph(0.2,hairC,0.18,0.62,0.28,1.2,0.7,1));
+ headG.add(sph(0.66,hairC,0,0.2,-0.09,1.0,0.88,1.0));
+ headG.add(sph(0.58,hairC,0,0.34,-0.16,1.02,0.72,0.95));
+ for(let i=-2;i<=2;i++)headG.add(sph(0.18,hairC,i*0.21,0.44-Math.abs(i)*0.05,0.46,1.08,0.82,0.82));
+ for(let i=-1;i<=1;i++)headG.add(sph(0.15,hairC,i*0.3,0.58,0.3,1.1,0.75,0.9));
+ headG.add(sph(0.21,hairC,0.18,0.66,0.24,1.25,0.68,1));
+ [-0.58,0.58].forEach(x=>headG.add(sph(0.16,hairC,x,0.18,-0.05,0.55,1.15,0.9)));
  const faces={};
  ['netral','senang','sedih','capek','semangat','kaget'].forEach(e=>{
    faces[e]=faceKind(e,hairC,skin);faces[e].visible=false;headG.add(faces[e]);});
@@ -210,19 +236,21 @@ function character(o={}){
 
 function poseWalk(c,t,speed=5.4,amp=1){
  const u=c.userData,ph=t*speed,w=Math.sin(ph);
- u.legL.rotation.x=w*0.78*amp;u.legR.rotation.x=-w*0.78*amp;
- u.armL.rotation.x=-w*0.62*amp;u.armR.rotation.x=w*0.62*amp;
- u.armL.rotation.z=0.16+w*0.05*amp;u.armR.rotation.z=-0.16+w*0.05*amp;
- u.torso.rotation.z=w*0.055*amp;u.torso.rotation.x=0.1*amp+Math.sin(ph*2)*0.02*amp;
- u.torso.rotation.y=w*0.09*amp;
- u.headG.rotation.z=-w*0.035*amp;u.headG.rotation.y=w*0.05*amp;
- c.position.y=(c.userData.baseY||0)+Math.abs(Math.cos(ph))*0.09*amp;
- c.rotation.z=w*0.02*amp;
+ const w2=Math.sin(ph-0.55),w3=Math.sin(ph-1.05);
+ u.legL.rotation.x=w*0.92*amp;u.legR.rotation.x=-w*0.92*amp;
+ u.armL.rotation.x=-w2*0.85*amp;u.armR.rotation.x=w2*0.85*amp;
+ u.armL.rotation.z=0.18+w*0.09*amp;u.armR.rotation.z=-0.18+w*0.09*amp;
+ u.torso.rotation.z=w*0.085*amp;u.torso.rotation.x=0.13*amp+Math.sin(ph*2)*0.035*amp;
+ u.torso.rotation.y=w2*0.14*amp;
+ u.headG.rotation.z=-w3*0.06*amp;u.headG.rotation.y=w3*0.09*amp;
+ u.headG.rotation.x=Math.sin(ph*2-0.7)*0.045*amp;
+ c.position.y=(c.userData.baseY||0)+Math.abs(Math.cos(ph))*0.13*amp;
+ c.rotation.z=w*0.03*amp;
 }
 function durian(r=0.32){
  const g=new THREE.Group();
  g.add(sph(r,0x86a83a,0,0,0,1,1.18,1));
- const N=44,inst=new THREE.InstancedMesh(new THREE.ConeGeometry(r*0.2,r*0.52,7),M(0x67852c,0.85),N);
+ const N=72,inst=new THREE.InstancedMesh(new THREE.ConeGeometry(r*0.2,r*0.52,7),M(0x67852c,0.85),N);
  const d=new THREE.Object3D(),up=new THREE.Vector3(0,1,0);
  for(let i=0;i<N;i++){const th=i*2.39996,ph=Math.acos(1-2*(i+0.5)/N);
   const dir=new THREE.Vector3(Math.sin(ph)*Math.cos(th),Math.cos(ph)*1.18,Math.sin(ph)*Math.sin(th)).normalize();
@@ -249,8 +277,11 @@ function tree(h=5,fruits=0,canopyCols=[0x2f6e2a,0x3e8a34,0x55a047,0x2a6126]){
      Math.cos(a)*rr,h*L[0]+(rnd()-0.5)*h*0.05,Math.sin(a)*rr));}
   g.add(leafBall(h*L[2]*1.15,canopyCols[li%4],0,h*L[0]+h*0.04,0));
  });
- for(let i=0;i<26;i++){const a=rnd()*Math.PI*2,rr=h*(0.18+rnd()*0.2);
-  g.add(leafBall(h*0.085,canopyCols[i%4],Math.cos(a)*rr,h*(0.58+rnd()*0.42),Math.sin(a)*rr+h*0.06));}
+ for(let i=0;i<90;i++){const a=rnd()*Math.PI*2,rr=h*(0.14+rnd()*0.3);
+  g.add(leafBall(h*(0.045+rnd()*0.04),canopyCols[i%4],Math.cos(a)*rr,h*(0.54+rnd()*0.5),Math.sin(a)*rr+h*0.1));}
+ for(let i=0;i<16;i++){const a=rnd()*Math.PI*2,rr=h*(0.3+rnd()*0.14);
+  const lf=cone(h*0.045,h*0.16,canopyCols[i%4],Math.cos(a)*rr,h*(0.5+rnd()*0.2),Math.sin(a)*rr+h*0.16,7);
+  lf.rotation.z=Math.cos(a)*0.9;lf.rotation.x=-Math.sin(a)*0.9;g.add(lf);}
  g.userData.fruits=[];
  for(let i=0;i<fruits;i++){const a=i*2.39996+0.7;
   const d=durian(0.3);const rr=h*0.3;
@@ -311,8 +342,8 @@ function stall(sign,signBg,roofC=0xc8452c){
  for(let i=0;i<8;i++){const seg=box(0.52,0.09,2.15,i%2?0xffffff:roofC,-1.82+i*0.52,3.32,0);
   seg.rotation.x=0.17;g.add(seg);}
  g.add(box(4.15,0.34,0.07,roofC,0,3.08,1.02));
- const s=textPlane(sign,3.3,0.66,signBg,'#4a2c10',92);
- s.position.set(0,2.62,0.78);g.add(s);
+ const s=textPlane(sign,3.4,0.7,signBg,'#4a2c10',92);
+ s.position.set(0,2.68,0.82);g.add(s);
  return g;
 }
 function bucket(c=0x2e7fc2){
@@ -358,8 +389,10 @@ function animBirds(t){BIRDS.forEach(b=>{const u=b.userData;
 function idleAll(t){ALLCHARS.forEach((c,i)=>{
  const u=c.userData,ph=i*1.73;
  const br=Math.sin(t*2.1+ph);
- u.torso.scale.set(1+br*0.012,1+br*0.018,1+br*0.012);
- u.headG.position.y=2.48+Math.sin(t*2.1+ph)*0.012;
+ u.torso.scale.set(1+br*0.02,1+br*0.028,1+br*0.02);
+ u.torso.rotation.z+=Math.sin(t*1.35+ph)*0.018;
+ u.headG.position.y=2.42+Math.sin(t*2.1+ph)*0.02;
+ u.headG.rotation.z+=Math.sin(t*1.15+ph)*0.022;
  const blink=(Math.sin(t*0.9+ph*2.7)>0.985)?0.12:1;
  Object.values(u.faces).forEach(f=>{if(f.visible)f.scale.y=blink;});
 });}
@@ -386,9 +419,9 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  const t1=tree(5.2);t1.position.set(3.9,0,-4.6);g.add(t1);
  const t2=tree(4.4);t2.position.set(-5.2,0,-4.2);g.add(t2);
  const f1=character({shirt:0x3f7fbf,stripe:0xffffff,pants:0x444455,skin:0xb57748});
- f1.position.set(-2.55,0.55,-1.85);f1.scale.setScalar(0.9);g.add(f1);
+ f1.position.set(-2.6,0.72,-2.15);f1.scale.setScalar(0.74);f1.userData.baseY=0.72;g.add(f1);
  const f2=character({shirt:0x53a05a,stripe:0xffd94d,pants:0x6b4a2a,skin:0xa0683c});
- f2.position.set(-1.15,0.55,-1.85);f2.scale.setScalar(0.9);g.add(f2);
+ f2.position.set(-1.05,0.72,-2.15);f2.scale.setScalar(0.74);f2.userData.baseY=0.72;g.add(f2);
  f1.userData.setExpr('big',-0.25,0.74);f2.userData.setExpr('big',-0.25,0.74);
  addBirds(g,3,8.8);
  const hero=character(heroOpts);hero.position.set(1.15,0,1.15);hero.rotation.y=-0.35;g.add(hero);
@@ -402,10 +435,10 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   [f1,f2].forEach((f,i)=>{
    const ph=t*8.5+i*1.7;
    const amp=0.25+0.75*laugh;
-   f.position.y=0.55+Math.abs(Math.sin(ph))*0.1*amp;
+   f.position.y=0.72+Math.abs(Math.sin(ph))*0.08*amp;
    f.rotation.z=Math.sin(ph)*0.09*amp;
-   f.userData.legL.rotation.x=-1.35+Math.sin(ph)*0.2*amp;
-   f.userData.legR.rotation.x=-1.35-Math.sin(ph)*0.2*amp;
+   f.userData.legL.rotation.x=-1.15+Math.sin(ph)*0.25*amp;
+   f.userData.legR.rotation.x=-1.15-Math.sin(ph)*0.25*amp;
    f.userData.armR.rotation.z=lerp(-0.4,-2.5,laugh)+Math.sin(ph)*0.45*laugh;
    f.userData.armL.rotation.x=-0.7+Math.cos(ph)*0.3*amp;
    f.userData.headG.rotation.x=lerp(0.05,-0.16,laugh)+Math.sin(ph)*0.1*laugh;
@@ -554,7 +587,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  for(let i=0;i<7;i++)g.add(sph(0.22+rnd()*0.25,0x9a8a76,(rnd()-0.5)*11,0.14,-3.5+rnd()*6.5,1,0.65,1));
  const hero=character(heroOpts);g.add(hero);
  hero.userData.setExpr('capek');
- const pole=cyl(0.05,0.05,3.3,0x8a5a33,0,0,0,12);pole.rotation.z=Math.PI/2;g.add(pole);
+ const pole=cyl(0.05,0.05,2.7,0x8a5a33,0,0,0,12);pole.rotation.z=Math.PI/2;g.add(pole);
  const bL=bucket(),bR=bucket();g.add(bL);g.add(bR);
  const drops=[];
  for(let i=0;i<22;i++){const d=sph(0.06,0x7ec8f2);
@@ -565,7 +598,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   d.material=new THREE.MeshBasicMaterial({color:0xa8dcf5});d.scale.y=1.6;g.add(d);sweats.push(d);}
  s.anim=(t)=>{
   const walkK=seg(t,1.85,4.25);
-  const x=lerp(-2.7,0.9,easeIO(walkK));
+  const x=lerp(-1.15,0.9,easeIO(walkK));
   const pouring=seg(t,4.25,4.65);
   hero.position.x=x;hero.position.z=1.15;hero.rotation.y=lerp(0.85,0.35,pouring);
   const walkAmp=(t>1.85&&t<4.35)?Math.sin(Math.min(1,(t-1.85)/0.4)*Math.PI/2)*(1-pouring):0;
@@ -573,7 +606,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   else{hero.userData.legL.rotation.x=lerp(hero.userData.legL.rotation.x,0.12,pouring);
    hero.userData.legR.rotation.x=lerp(hero.userData.legR.rotation.x,-0.12,pouring);
    hero.position.y=Math.sin(t*2.0)*0.012;}
-  hero.userData.armR.rotation.z=lerp(-2.95,-1.5,pouring);
+  hero.userData.armR.rotation.z=lerp(-2.55,-1.5,pouring);
   hero.userData.armR.rotation.x=lerp(0,-0.7,pouring);
   hero.userData.armL.rotation.z=lerp(0.5,1.15,pouring);
   hero.userData.armL.rotation.x=Math.sin(t*5.8)*0.35*walkAmp-0.5*pouring;
@@ -582,12 +615,12 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   const bobY=hero.position.y;
   const sway=Math.sin(t*5.8)*0.17*walkAmp;
   pole.visible=t>1.8;bL.visible=t>1.8;bR.visible=t>1.8;
-  pole.position.set(x,2.92+bobY-pouring*0.55,0.92);
+  pole.position.set(x,2.3+bobY-pouring*0.35,0.88);
   pole.rotation.y=hero.rotation.y;pole.rotation.x=pouring*0.5;
   const dx=Math.cos(hero.rotation.y),dz=-Math.sin(hero.rotation.y);
   const tilt=pouring*0.95;
-  bL.position.set(x-1.55*dx,2.05+bobY+sway-pouring*0.75,1.05-1.55*dz);
-  bR.position.set(x+1.55*dx,2.05+bobY-sway-pouring*1.05,1.05+1.55*dz+pouring*0.5);
+  bL.position.set(x-1.28*dx,1.42+bobY+sway-pouring*0.45,1.05-1.28*dz);
+  bR.position.set(x+1.28*dx,1.42+bobY-sway-pouring*0.7,1.05+1.28*dz+pouring*0.5);
   bL.rotation.z=sway*0.8;bR.rotation.z=-sway*0.8-tilt;
   bR.rotation.x=tilt*0.7;
   drops.forEach((d,i)=>{
@@ -661,11 +694,11 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  const path=dirtPath(3,28);path.position.set(0,0.015,2);g.add(path);
  hills(g,0x9db877);const cl=clouds(g,4,11.5);grassTufts(g,36);
  g.add(house(-6,-8.4,0xf2e3c2,0xa03c28,0.95));g.add(house(6.2,-8.8,0xd8ecf7,0x8a5a33,0.9));
- const st=stall('DURIAN BAWOR','#f7c948');st.position.set(-1.15,0,-2.1);g.add(st);
+ const st=stall('DURIAN BAWOR','#f7c948');st.position.set(-0.75,0,-2.3);st.scale.setScalar(0.94);g.add(st);
  for(let i=0;i<8;i++){const d=durian(0.33);
-  d.position.set(-2.35+(i%4)*0.82,1.58,-1.75+Math.floor(i/4)*0.68);g.add(d);}
+  d.position.set(-2.0+(i%4)*0.8,1.5,-1.95+Math.floor(i/4)*0.62);g.add(d);}
  for(let i=0;i<5;i++){const d=durian(0.34);
-  d.position.set(-2.7+i*0.78,0.4,0.35);g.add(d);}
+  d.position.set(-2.35+i*0.78,0.4,0.15);g.add(d);}
  const hero=character(heroOpts);hero.position.set(1.55,0,1.35);hero.rotation.y=-0.3;g.add(hero);
  const buyer=character({shirt:0xd96a9b,stripe:0xffffff,pants:0x5b3a6e,skin:0xc98a5a,hair:0x2b1a12});
  buyer.position.set(-2.5,0,2.6);buyer.rotation.y=2.7;buyer.scale.setScalar(0.92);g.add(buyer);
@@ -781,7 +814,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  g.add(house(0.5,-9.5,0xf2e3c2,0xa03c28,1));
  fence(g,-6.5,-2.6,-4.9);fence(g,2.8,6.5,-4.9);
  addBirds(g,3,9.0);
- const mot=motor(0x2456c8);mot.scale.setScalar(1.04);g.add(mot);
+ const mot=motor(0x2456c8);mot.scale.setScalar(1.22);g.add(mot);
  const hero=character(heroOpts);hero.scale.setScalar(0.94);g.add(hero);
  hero.userData.setExpr('big',-0.2,0.75);
  const friend=character({shirt:0x3f7fbf,stripe:0xffffff,pants:0x444455,skin:0xb57748});
@@ -798,15 +831,15 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   const friendHop=seg(t,5.75,6.25);
   const ride=easeIO(seg(t,6.15,8.26));
   const startX=0.15;
-  const x=startX+ride*3.2;
+  const x=startX+ride*2.5;
   const bob=(Math.abs(Math.sin(t*11))*0.04+Math.sin(t*23)*0.008)*seg(t,6.15,6.6);
   mot.visible=t>4.4;
-  mot.scale.setScalar(1.04*Math.max(0.01,appear));
+  mot.scale.setScalar(1.22*Math.max(0.01,appear));
   mot.position.set(x,bob,1.9);
   mot.rotation.z=Math.sin(t*11)*0.012*seg(t,6.15,6.6);
   mot.userData.wF.rotation.z=-ride*26;mot.userData.wB.rotation.z=-ride*26;
-  const heroGroundY=0,heroSeatY=0.86;
-  const heroX=lerp(-1.5,x-0.12,mount);
+  const heroGroundY=0,heroSeatY=1.02;
+  const heroX=lerp(-1.6,x-0.05,mount);
   const heroY=lerp(heroGroundY,heroSeatY,easeIO(mount))+Math.sin(mount*Math.PI)*0.35+bob;
   hero.position.set(heroX,heroY,1.9);
   hero.rotation.y=lerp(0.3,Math.PI/2,mount);
@@ -820,8 +853,8 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   hero.userData.armR.rotation.z=lerp(-2.6,-0.42,mount);
   hero.userData.headG.rotation.y=lerp(0,0.35,mount)+Math.sin(t*2.0)*0.04;
   hero.userData.torso.rotation.x=lerp(0,0.14,mount);
-  const frX=lerp(1.6,x-1.28,friendHop);
-  const frY=lerp(0,0.92,easeIO(friendHop))+Math.sin(friendHop*Math.PI)*0.55+bob;
+  const frX=lerp(2.45,x-1.05,friendHop);
+  const frY=lerp(0,1.08,easeIO(friendHop))+Math.sin(friendHop*Math.PI)*0.55+bob;
   friend.position.set(frX,frY,1.9);
   friend.rotation.y=lerp(-0.4,Math.PI/2,friendHop);
   friend.userData.legL.rotation.x=lerp(Math.sin(t*6)*0.4*(friendHop<0.05?1:0),-1.05,friendHop);
@@ -863,7 +896,7 @@ window.renderFrame=function(t){
  const k=Math.min(1,lt/DURS[idx]);
  const cams=[
   [0.25,3.5,13.6,-0.25,2.15,0],[0,3.45,13.0,0,2.1,-0.6],[0,3.7,14.2,0,2.75,0],[0,3.45,13.2,0,2.1,0],
-  [0,4.1,15.8,-0.2,3.0,-0.8],[0,3.6,13.4,0,2.35,-0.6],[0,3.55,13.6,0,2.2,-0.8],[0,3.45,13.2,0,2.25,0]];
+  [0,4.1,15.8,-0.2,3.0,-0.8],[0,3.6,13.4,0,2.35,-0.6],[0,3.55,13.6,0,2.2,-0.8],[0,3.6,15.2,0,2.3,0]];
  const c=cams[idx];
  const push=1-easeIO(k)*0.08;
  const whip=(idx===2||idx===4||idx===7)?Math.pow(Math.max(0,1-lt/0.32),2)*2.6:0;
