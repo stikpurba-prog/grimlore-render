@@ -9,9 +9,9 @@ document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xcfe8f7,26,60);
 const camera=new THREE.PerspectiveCamera(40,W/H,0.1,200);
-const sun=new THREE.DirectionalLight(0xfff0d0,3.0);sun.position.set(7,13,8);sun.castShadow=true;
-sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;sun.shadow.bias=-0.0004;
-scene.add(sun);scene.add(new THREE.HemisphereLight(0xcfe8ff,0x9a7a50,1.05));
+const sun=new THREE.DirectionalLight(0xffe3b0,3.15);sun.position.set(8,11,7);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;sun.shadow.bias=-0.0004;
+scene.add(sun);scene.add(new THREE.HemisphereLight(0xd8ecff,0xa8845a,1.0));
 const fill=new THREE.DirectionalLight(0xffe6c4,0.55);fill.position.set(-6,5,9);scene.add(fill);
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
 const M=(c,r=0.72)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
@@ -21,6 +21,96 @@ const sph=(r,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=mesh(new THREE.SphereGeometry(r,2
 const cyl=(rt,rb,h,c,x,y,z,seg=20)=>mesh(new THREE.CylinderGeometry(rt,rb,h,seg),c,x,y,z);
 const cone=(r,h,c,x,y,z,seg=20)=>mesh(new THREE.ConeGeometry(r,h,seg),c,x,y,z);
 const cap3=(r,len,c,x,y,z)=>mesh(new THREE.CapsuleGeometry(r,len,6,16),c,x,y,z);
+
+// ===== v6: tekstur prosedural detail (daun asli, genteng, papan, tanah berbatu) =====
+function canvasTex(w,h,draw,rx=1,ry=1){
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ draw(cv.getContext('2d'),w,h);
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
+ t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+let leafTexCache=null;
+function leafClusterTex(){
+ if(leafTexCache)return leafTexCache;
+ leafTexCache=canvasTex(256,256,(g)=>{
+  g.clearRect(0,0,256,256);
+  for(let i=0;i<70;i++){
+   const x=20+rnd()*216,y=20+rnd()*216,len=34+rnd()*46,wid=len*0.34,a=rnd()*Math.PI*2;
+   const greens=['#2e6b27','#3c8433','#4c9a3e','#5cab4a','#357a2c','#6bb657'];
+   g.save();g.translate(x,y);g.rotate(a);
+   const gr=g.createLinearGradient(0,-len/2,0,len/2);
+   gr.addColorStop(0,greens[i%6]);gr.addColorStop(1,greens[(i+2)%6]);
+   g.fillStyle=gr;g.beginPath();
+   g.moveTo(0,-len/2);g.quadraticCurveTo(wid,0,0,len/2);g.quadraticCurveTo(-wid,0,0,-len/2);g.fill();
+   g.strokeStyle='rgba(20,60,18,.55)';g.lineWidth=1.6;
+   g.beginPath();g.moveTo(0,-len/2);g.lineTo(0,len/2);g.stroke();
+   g.restore();
+  }
+ });
+ return leafTexCache;
+}
+let leafMatCache=null;
+function leafMat(tint=0xffffff){
+ return new THREE.MeshStandardMaterial({map:leafClusterTex(),color:tint,alphaTest:0.42,side:THREE.DoubleSide,roughness:0.92});
+}
+// tajuk pohon dari kartu daun bertekstur mengikuti bentuk tajuk nyata (bukan bola)
+function leafCanopy(rx,ry,rz,count,cardScale,tint=0xffffff){
+ const geo=new THREE.PlaneGeometry(1,1);
+ const inst=new THREE.InstancedMesh(geo,leafMat(tint),count);
+ const d=new THREE.Object3D();
+ for(let i=0;i<count;i++){
+  const th=rnd()*Math.PI*2, ph=Math.acos(2*rnd()-1), rr=0.55+0.45*Math.pow(rnd(),0.6);
+  d.position.set(Math.sin(ph)*Math.cos(th)*rx*rr,Math.cos(ph)*ry*rr,Math.sin(ph)*Math.sin(th)*rz*rr);
+  d.rotation.set(rnd()*Math.PI,rnd()*Math.PI,rnd()*Math.PI);
+  const sc=cardScale*(0.75+rnd()*0.6);d.scale.set(sc,sc,sc);
+  d.updateMatrix();inst.setMatrixAt(i,d.matrix);
+ }
+ inst.castShadow=false;inst.receiveShadow=true;return inst;
+}
+function tileTex(base='#b34a2e',dark='#8a3520',light='#c95f3a'){
+ return canvasTex(256,256,(g)=>{
+  g.fillStyle=dark;g.fillRect(0,0,256,256);
+  const rows=6,cols=6,rw=256/cols,rh=256/rows;
+  for(let r=0;r<rows;r++)for(let c=-1;c<cols+1;c++){
+   const x=c*rw+(r%2?rw/2:0),y=r*rh;
+   const gr=g.createLinearGradient(x,y,x+rw,y);
+   gr.addColorStop(0,dark);gr.addColorStop(0.45,light);gr.addColorStop(0.62,base);gr.addColorStop(1,dark);
+   g.fillStyle=gr;g.beginPath();
+   g.moveTo(x,y);g.lineTo(x+rw,y);g.lineTo(x+rw,y+rh*0.82);
+   g.arc(x+rw/2,y+rh*0.82,rw/2,0,Math.PI);g.lineTo(x,y);g.fill();
+   g.strokeStyle='rgba(60,20,10,.5)';g.lineWidth=2;g.stroke();
+  }
+ },3,2);
+}
+function plankTex(base='#e8dcc0',line='rgba(120,90,55,.55)'){
+ return canvasTex(256,256,(g)=>{
+  g.fillStyle=base;g.fillRect(0,0,256,256);
+  for(let i=0;i<7;i++){const x=i*37;
+   g.fillStyle=`rgba(255,255,255,${0.03+rnd()*0.05})`;g.fillRect(x,0,37,256);
+   g.fillStyle=line;g.fillRect(x,0,2.5,256);
+   for(let k=0;k<9;k++){g.strokeStyle='rgba(140,105,60,.28)';g.lineWidth=1.2;
+    g.beginPath();const gx=x+5+rnd()*28;g.moveTo(gx,0);
+    g.bezierCurveTo(gx+3,80,gx-3,170,gx+2,256);g.stroke();}
+  }
+ },2,1);
+}
+function texMesh(geo,tex,x=0,y=0,z=0,rough=0.92){
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:rough}));
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;
+}
+function bananaPlant(s=1){
+ const g=new THREE.Group();
+ g.add(cyl(0.13,0.19,1.9,0x6d9a4a,0,0.95,0,12));
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2+rnd()*0.4;
+  const leaf=new THREE.Mesh(new THREE.PlaneGeometry(0.62,2.0,1,6),leafMat(0xbfe8a8));
+  const pos=leaf.geometry.attributes.position;
+  for(let v=0;v<pos.count;v++){const yy=pos.getY(v);pos.setZ(v,-Math.pow((yy+1)/2,2)*0.85);}
+  leaf.geometry.computeVertexNormals();
+  leaf.position.set(Math.cos(a)*0.55,2.25,Math.sin(a)*0.55);
+  leaf.rotation.set(0.85,-a+Math.PI/2,0.25);leaf.castShadow=true;g.add(leaf);}
+ g.scale.setScalar(s);return g;
+}
+
 function skyDome(top,bottom){
  const cv=document.createElement('canvas');cv.width=16;cv.height=256;const g=cv.getContext('2d');
  const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,top);gr.addColorStop(0.55,bottom);gr.addColorStop(1,bottom);
@@ -34,6 +124,12 @@ function groundTex(base,speck1,speck2,cracks=false){
  for(let i=0;i<5200;i++){g.fillStyle=rnd()<0.5?speck1:speck2;g.globalAlpha=0.25+rnd()*0.5;
   g.fillRect(rnd()*512,rnd()*512,2+rnd()*5,2+rnd()*4);}
  g.globalAlpha=1;
+ for(let i=0;i<420;i++){const x=rnd()*512,y=rnd()*512,r=2+rnd()*5;
+  g.fillStyle=rnd()<0.5?'rgba(255,250,235,.5)':'rgba(70,55,35,.4)';
+  g.beginPath();g.ellipse(x,y,r,r*0.65,rnd()*3,0,7);g.fill();}
+ for(let i=0;i<260;i++){g.strokeStyle='rgba(60,90,40,.4)';g.lineWidth=1.4;
+  const x=rnd()*512,y=rnd()*512;g.beginPath();g.moveTo(x,y);
+  g.quadraticCurveTo(x+3,y-7,x+7,y-11);g.stroke();}
  if(cracks){g.strokeStyle='rgba(110,78,40,.75)';g.lineWidth=3;
   for(let i=0;i<26;i++){let x=rnd()*512,y=rnd()*512;g.beginPath();g.moveTo(x,y);
    for(let s=0;s<5;s++){x+=(rnd()-0.5)*130;y+=(rnd()-0.5)*130;g.lineTo(x,y);}g.stroke();}}
@@ -46,17 +142,30 @@ function dirtPath(w=2.4,len=26,c=0xb08a5c){
  g.fillStyle='#'+c.toString(16).padStart(6,'0');g.fillRect(0,0,256,512);
  for(let i=0;i<2600;i++){g.fillStyle=rnd()<0.5?'rgba(120,88,50,.5)':'rgba(214,182,130,.5)';
   g.fillRect(rnd()*256,rnd()*512,2+rnd()*5,2+rnd()*4);}
+ for(let i=0;i<520;i++){const x=rnd()*256,y=rnd()*512,r=2.5+rnd()*6;
+  g.fillStyle=rnd()<0.55?'rgba(232,220,196,.75)':'rgba(105,80,52,.65)';
+  g.beginPath();g.ellipse(x,y,r,r*0.62,rnd()*3,0,7);g.fill();
+  g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(x-r*0.3,y-r*0.25,r*0.45,r*0.28,0,0,7);g.fill();}
+ g.fillStyle='rgba(90,64,36,.30)';g.fillRect(38,0,26,512);g.fillRect(192,0,26,512);
  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,5);t.colorSpace=THREE.SRGBColorSpace;
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,len),new THREE.MeshStandardMaterial({map:t,roughness:1,transparent:true,opacity:0.96}));
  m.rotation.x=-Math.PI/2;m.position.y=0.015;m.receiveShadow=true;return m;
 }
 function grassTufts(g,n=90,area=11,c1=0x4c9440,c2=0x6db354){
- const geo=new THREE.ConeGeometry(0.09,0.34,6);
- const inst=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:0.9}),n);
- const d=new THREE.Object3D();const col=new THREE.Color();
- for(let i=0;i<n;i++){d.position.set((rnd()-0.5)*area*2,0.15,-6+rnd()*11);
-  d.rotation.set((rnd()-0.5)*0.5,rnd()*3,(rnd()-0.5)*0.5);const s=0.8+rnd()*1.1;d.scale.set(s,s,s);
-  d.updateMatrix();inst.setMatrixAt(i,d.matrix);inst.setColorAt(i,col.setHex(rnd()<0.5?c1:c2));}
+ const bladeTex=canvasTex(128,128,(gg)=>{
+  gg.clearRect(0,0,128,128);
+  for(let i=0;i<26;i++){const x=8+rnd()*112,h=55+rnd()*68,bend=(rnd()-0.5)*36;
+   gg.strokeStyle=['#3e8434','#55a047','#6db354','#2f6e2a'][i%4];gg.lineWidth=3.4;gg.lineCap='round';
+   gg.beginPath();gg.moveTo(x,128);gg.quadraticCurveTo(x+bend*0.3,128-h*0.6,x+bend,128-h);gg.stroke();}
+ });
+ const geo=new THREE.PlaneGeometry(0.5,0.34);
+ geo.translate(0,0.16,0);
+ const mat=new THREE.MeshStandardMaterial({map:bladeTex,alphaTest:0.35,side:THREE.DoubleSide,roughness:0.95});
+ const inst=new THREE.InstancedMesh(geo,mat,n*2);
+ const d=new THREE.Object3D();
+ for(let i=0;i<n;i++){const x=(rnd()-0.5)*area*2,z=-6+rnd()*11,sc=0.65+rnd()*0.8,ry=rnd()*Math.PI;
+  for(let k=0;k<2;k++){d.position.set(x,0,z);d.rotation.set(0,ry+k*Math.PI/2,0);d.scale.set(sc,sc,sc);
+   d.updateMatrix();inst.setMatrixAt(i*2+k,d.matrix);}}
  inst.receiveShadow=true;g.add(inst);
 }
 function flowers(g,n=26){
@@ -83,11 +192,13 @@ function hills(g,c=0x7fae6b){
 function house(x,z,wall,roofC,s=1){
  const g=new THREE.Group();
  g.add(box(4.1,0.35,3.3,0xb8a888,0,0.17,0));
- g.add(box(3.9,2.9,3.1,wall,0,1.78,0));
+ g.add(texMesh(new THREE.BoxGeometry(3.9,2.9,3.1),plankTex('#'+wall.toString(16).padStart(6,'0')),0,1.78,0));
  for(let i=0;i<5;i++){const trim=box(3.94,0.05,3.14,wall,0,0.75+i*0.52,0);g.add(trim);}
- const roof=cone(3.5,1.9,roofC,0,4.15,0,4);roof.rotation.y=Math.PI/4;roof.scale.set(1.2,1,0.98);g.add(roof);
- for(let i=0;i<4;i++){const tr=cone(3.52-i*0.72,0.34,i%2?roofC:0x8a3320,0,3.45+i*0.42,0,4);
-  tr.rotation.y=Math.PI/4;tr.scale.set(1.2,1,0.98);g.add(tr);}
+ const roof=texMesh(new THREE.ConeGeometry(3.5,1.9,4),tileTex(),0,4.15,0);
+ roof.rotation.y=Math.PI/4;roof.scale.set(1.2,1,0.98);g.add(roof);
+ const ridge=box(1.5,0.16,0.34,0x8a3520,0,5.12,0);g.add(ridge);
+ for(let i=0;i<10;i++){const gt=cyl(0.09,0.09,0.3,0xa83c26,-2.05+i*0.46,3.28,1.62,8);
+  gt.rotation.x=Math.PI/2;g.add(gt);}
  g.add(box(0.5,1.0,0.5,0xa8573c,1.25,4.35,-0.5));
  g.add(box(0.95,2.15,0.1,0x6b4a2a,-0.85,1.42,1.58));
  g.add(box(0.8,1.95,0.06,0x7d5527,-0.85,1.42,1.64));
@@ -98,14 +209,20 @@ function house(x,z,wall,roofC,s=1){
   g.add(box(0.86,0.86,0.1,0xbfe3f5,wp[0],wp[1],1.6));
   g.add(box(0.07,0.86,0.11,0xffffff,wp[0],wp[1],1.62));
   g.add(box(0.86,0.07,0.11,0xffffff,wp[0],wp[1],1.62));
+  for(let li=0;li<5;li++){const lv=box(0.8,0.09,0.05,0x6b4a2a,wp[0],wp[1]-0.32+li*0.16,1.64);
+   lv.rotation.x=0.55;g.add(lv);}
   g.add(box(0.2,0.86,0.11,0xf2a7b8,wp[0]-0.3,wp[1],1.63));
   g.add(box(0.2,0.86,0.11,0xf2a7b8,wp[0]+0.3,wp[1],1.63));});
  g.position.set(x,0,z);g.scale.setScalar(s);return g;
 }
 function fence(g,x0,x1,z){
- for(let x=x0;x<=x1;x+=0.62)g.add(box(0.11,0.85,0.06,0xe8dcc4,x,0.42,z));
- g.add(box(x1-x0+0.4,0.09,0.05,0xd9c9a8,(x0+x1)/2,0.66,z-0.02));
- g.add(box(x1-x0+0.4,0.09,0.05,0xd9c9a8,(x0+x1)/2,0.3,z-0.02));
+ for(let x=x0;x<=x1;x+=0.95){
+  g.add(cyl(0.055,0.065,1.05,0x8aa653,x,0.52,z,10));
+  g.add(cyl(0.062,0.062,0.07,0x6d8a3e,x,0.78,z,10));
+  g.add(cyl(0.062,0.062,0.07,0x6d8a3e,x,0.34,z,10));}
+ [0.82,0.52,0.24].forEach(y=>{
+  const rail=cyl(0.038,0.038,x1-x0+0.5,0xa8b86a,(x0+x1)/2,y,z-0.03,10);
+  rail.rotation.z=Math.PI/2;g.add(rail);});
 }
 function textPlane(txt,w,h,bg,fg,fs=96,border='#8a5a33'){
  const cv=document.createElement('canvas');cv.width=640;cv.height=Math.round(640*h/w);const g=cv.getContext('2d');
@@ -141,16 +258,20 @@ function mouthKind(kind){
 }
 function faceKind(expr,hairC,skin){
  const g=new THREE.Group();
- const closed=(expr==='capek');
+ const closed=(expr==='capek'||expr==='senang'||expr==='semangat');
  [-0.23,0.23].forEach(x=>{
    if(closed){
      const t=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.026,8,20,Math.PI),M(0x1a1a1a));
-     t.position.set(x,0.06,0.585);t.rotation.z=Math.PI;g.add(t);
+     t.position.set(x,0.06,0.585);t.rotation.z=(expr==='capek'?Math.PI:0);g.add(t);
    }else{
      const big=(expr==='kaget'||expr==='semangat')?1.25:1;
-     const w=sph(0.105*big,0xffffff,x,0.06,0.55,0.92,1.12,0.55);w.castShadow=false;g.add(w);
-     const pu=sph(0.058*big,0x241a12,x,0.055,0.615,1,1.15,0.5);pu.castShadow=false;g.add(pu);
-     const hl=sph(0.02,0xffffff,x+0.025,0.1,0.65);hl.material=new THREE.MeshBasicMaterial({color:0xffffff});g.add(hl);
+     const w=sph(0.11*big,0xffffff,x,0.05,0.545,0.95,1.08,0.5);w.castShadow=false;g.add(w);
+     const pu=sph(0.055*big,0x241a12,x,0.015,0.605,1,1.1,0.5);pu.castShadow=false;g.add(pu);
+     const hl=sph(0.018,0xffffff,x+0.022,0.05,0.64);hl.material=new THREE.MeshBasicMaterial({color:0xffffff});g.add(hl);
+     if(expr==='netral'||expr==='sedih'){ // kelopak setengah seperti referensi
+       const lid=sph(0.115*big,skin,x,0.115,0.55,0.98,0.62,0.52);lid.castShadow=false;g.add(lid);
+       const line=new THREE.Mesh(new THREE.TorusGeometry(0.1*big,0.016,8,20,Math.PI),M(0x1a1a1a));
+       line.position.set(x,0.075,0.6);line.castShadow=false;g.add(line);}
    }
    const brow=cap3(0.028,0.13,hairC,x,0.27,0.575);
    brow.rotation.z=Math.PI/2 + (expr==='sedih'?(x<0?-0.55:0.55):expr==='semangat'||expr==='kaget'?(x<0?0.18:-0.18):expr==='capek'?(x<0?0.4:-0.4):0);
@@ -172,26 +293,35 @@ function character(o={}){
  const shirt=o.shirt??0xf2762e,pants=o.pants??0x1f6f6b,skin=o.skin??0xb57748,hairC=o.hair??0x1c1c22;
  const g=new THREE.Group();
  function leg(side){
-   const lg=new THREE.Group();lg.position.set(0.21*side,0.86,0);
-   lg.add(sph(0.19,pants,0,-0.02,0,1,0.9,1));
-   lg.add(cap3(0.16,0.4,pants,0,-0.3,0));
-   lg.add(sph(0.145,pants,0,-0.55,0.02));
-   const shoe=new THREE.Group();shoe.position.set(0,-0.74,0.05);
-   shoe.add(sph(0.17,0xf5f0e6,0,0,0.06,0.95,0.62,1.65));
-   shoe.add(box(0.3,0.045,0.52,0xe8dcc4,0,-0.085,0.07));
+   const lg=new THREE.Group();lg.position.set(0.2*side,0.92,0);
+   lg.add(sph(0.15,pants,0,-0.02,0,1,0.9,1));
+   lg.add(cap3(0.105,0.52,pants,0,-0.36,0)); // kaki kurus panjang seperti referensi
+   lg.add(sph(0.1,pants,0,-0.66,0.01));
+   const shoe=new THREE.Group();shoe.position.set(0,-0.82,0.05);
+   shoe.add(sph(0.145,0xf5f0e6,0,0,0.07,0.95,0.6,1.6));
+   shoe.add(box(0.26,0.05,0.46,0xc22e2e,0,-0.075,0.08));
    lg.add(shoe);g.add(lg);return lg;
  }
  const legL=leg(-1),legR=leg(1);
  // v5: pivot torso di pinggul, pivot kepala di pangkal leher, kepala anak torso -> sambungan tidak bisa putus
  const torso=new THREE.Group();torso.position.set(0,0.95,0);g.add(torso);
- torso.add(sph(0.52,shirt,0,0.39,0,1.04,1.16,0.84));
- torso.add(sph(0.42,shirt,0,0.77,0,1.12,0.62,0.86));
- torso.add(cyl(0.47,0.5,0.16,0xf7c948,0,-0.01,0,28));
- const collar=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.065,12,28),M(shirt,0.8));
- collar.position.set(0,0.92,0);collar.rotation.x=Math.PI/2;collar.castShadow=true;torso.add(collar);
+ const torsoBody=cyl(0.46,0.5,0.98,shirt,0,0.42,0,30);torsoBody.scale.z=0.8;torso.add(torsoBody);
+ torso.add(sph(0.46,shirt,0,0.9,0,1.05,0.55,0.82)); // bahu membulat
+ torso.add(sph(0.5,shirt,0,-0.04,0,1,0.5,0.8));
+ const stripeC=o.stripe??0xf7c948;
+ const band=cyl(0.485,0.495,0.15,stripeC,0,0.54,0,30);band.scale.z=0.81;torso.add(band);
+ const band2=cyl(0.495,0.5,0.07,0xffffff,0,0.375,0,30);band2.scale.z=0.81;torso.add(band2);
+ torso.add(cyl(0.5,0.51,0.1,shirt,0,0.02,0,30)).children;
+ const zip=box(0.035,0.86,0.03,0x333333,0,0.45,0.4);torso.add(zip);
+ [-0.11,0.11].forEach(x=>{const str=cyl(0.022,0.022,0.42,0x2b2b30,x,0.62,0.42,8);
+   str.rotation.z=x*0.7;torso.add(str);
+   torso.add(sph(0.035,0xf5f0e6,x*1.25,0.4,0.43));}); // tali hoodie
+ const pocket=box(0.44,0.2,0.05,shirt,0,0.14,0.4);torso.add(pocket);
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(0.23,0.06,12,28),M(shirt,0.8));
+ collar.position.set(0,0.95,0);collar.rotation.x=Math.PI/2;collar.castShadow=true;torso.add(collar);
  if(shirt===0xf2762e){
-   const emb=new THREE.Group();emb.position.set(0,0.47,0.425);
-   emb.add(sph(0.15,0xfdf6e0,0,0,0,1,1,0.28));
+   const emb=new THREE.Group();emb.position.set(0,0.72,0.4);
+   emb.add(sph(0.13,0xfdf6e0,0,0,0,1,1,0.28));
    emb.add(sph(0.095,0x7a9a2e,0,-0.01,0.03,1,1.15,0.4));
    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
      const sp=cone(0.028,0.07,0x5d7a22,Math.cos(a)*0.095,Math.sin(a)*0.11-0.01,0.045,8);
@@ -199,14 +329,18 @@ function character(o={}){
    torso.add(emb);
  }
  function arm(side){
-   const ag=new THREE.Group();ag.position.set(0.5*side,0.67,0);
-   ag.add(sph(0.21,shirt,-0.02*side,-0.03,0,1.1,1.2,1.05));
-   ag.add(cap3(0.13,0.34,shirt,0.04*side,-0.28,0));
-   ag.add(sph(0.125,skin,0.05*side,-0.5,0));
-   ag.add(cap3(0.11,0.3,skin,0.06*side,-0.68,0));
-   ag.add(sph(0.14,skin,0.07*side,-0.9,0,0.95,1.12,0.95));
-   ag.add(sph(0.07,skin,0.16*side,-0.86,0.07));
-   ag.rotation.z=0.14*side;
+   // v6: bahu terpisah dari torso dengan sela jelas, lengan kurus, siku menekuk natural
+   const ag=new THREE.Group();ag.position.set(0.64*side,0.8,0.02);
+   ag.add(sph(0.14,shirt,-0.03*side,0.02,0,1.15,0.95,1)); // lengan baju pendek
+   ag.add(cap3(0.09,0.3,shirt,0.07*side,-0.2,0));
+   const elbow=new THREE.Group();elbow.position.set(0.13*side,-0.42,0);ag.add(elbow);
+   elbow.add(sph(0.075,skin,0,0,0));
+   elbow.add(cap3(0.07,0.32,skin,0,-0.21,0)); // lengan bawah kurus kulit
+   elbow.add(sph(0.105,skin,0,-0.46,0.01,0.92,1.1,0.92));
+   elbow.add(sph(0.055,skin,0.07*side,-0.42,0.06));
+   elbow.rotation.x=-0.28;elbow.rotation.z=-0.3*side;
+   ag.rotation.z=-0.48*side;
+   ag.userData.elbow=elbow;
    torso.add(ag);return ag;
  }
  const armL=arm(-1),armR=arm(1);
@@ -217,13 +351,11 @@ function character(o={}){
  const headG=new THREE.Group();headG.position.set(0,HEAD_Y,0);torso.add(headG);
  headG.add(cyl(0.19,0.22,0.6,skin,0,0.1,0,20));
  headG.add(sph(0.26,skin,0,0.02,0,1.05,0.72,0.95));
- headG.add(sph(0.62,skin,0,0.5,0,0.98,1.04,0.96));
+ headG.add(sph(0.62,skin,0,0.5,0,1.0,1.02,0.9));
  [-0.6,0.6].forEach(x=>headG.add(sph(0.13,skin,x,0.48,0,0.55,0.85,0.8)));
- headG.add(sph(0.66,hairC,0,0.7,-0.09,1.0,0.88,1.0));
- headG.add(sph(0.58,hairC,0,0.84,-0.16,1.02,0.72,0.95));
- for(let i=-2;i<=2;i++)headG.add(sph(0.18,hairC,i*0.21,0.94-Math.abs(i)*0.05,0.46,1.08,0.82,0.82));
- for(let i=-1;i<=1;i++)headG.add(sph(0.15,hairC,i*0.3,1.08,0.3,1.1,0.75,0.9));
- headG.add(sph(0.21,hairC,0.18,1.16,0.24,1.25,0.68,1));
+ headG.add(sph(0.66,hairC,0,0.72,-0.1,1.02,0.86,0.96));
+ const fringe=sph(0.56,hairC,0.08,0.92,0.22,1.12,0.62,0.85);fringe.rotation.z=-0.14;headG.add(fringe);
+ for(let i=-1;i<=1;i++){const spike=cone(0.07,0.2,hairC,i*0.24,1.24,0.05,8);spike.rotation.z=i*0.25;headG.add(spike);}
  [-0.58,0.58].forEach(x=>headG.add(sph(0.16,hairC,x,0.68,-0.05,0.55,1.15,0.9)));
  const faces={};
  ['netral','senang','sedih','capek','semangat','kaget'].forEach(e=>{
@@ -234,7 +366,7 @@ function character(o={}){
    Object.entries(faces).forEach(([k,f])=>f.visible=(k===key));
  }
  setExpr(o.expr||'netral');
- g.userData={armL,armR,legL,legR,headG,torso,setExpr,faces,HEAD_Y};ALLCHARS.push(g);
+ g.userData={armL,armR,elbowL:armL.userData.elbow,elbowR:armR.userData.elbow,legL,legR,headG,torso,setExpr,faces,HEAD_Y};ALLCHARS.push(g);
  return g;
 }
 
@@ -243,7 +375,8 @@ function poseWalk(c,t,speed=5.4,amp=1){
  const w2=Math.sin(ph-0.55),w3=Math.sin(ph-1.05);
  u.legL.rotation.x=w*0.92*amp;u.legR.rotation.x=-w*0.92*amp;
  u.armL.rotation.x=-w2*0.85*amp;u.armR.rotation.x=w2*0.85*amp;
- u.armL.rotation.z=0.18+w*0.09*amp;u.armR.rotation.z=-0.18+w*0.09*amp;
+ u.armL.rotation.z=-0.48+w*0.1*amp;u.armR.rotation.z=0.48+w*0.1*amp;
+ if(u.elbowL){u.elbowL.rotation.x=-0.55-Math.max(0,-w)*0.55*amp;u.elbowR.rotation.x=-0.55-Math.max(0,w)*0.55*amp;}
  u.torso.rotation.z=w*0.085*amp;u.torso.rotation.x=0.13*amp+Math.sin(ph*2)*0.035*amp;
  u.torso.rotation.y=w2*0.14*amp;
  u.headG.rotation.z=-w3*0.06*amp;u.headG.rotation.y=w3*0.09*amp;
@@ -265,41 +398,36 @@ function durian(r=0.32){
  return g;
 }
 const leafBall=(r,c,x,y,z)=>sph(r,c,x,y,z,1,0.82,1);
-function tree(h=5,fruits=0,canopyCols=[0x2f6e2a,0x3e8a34,0x55a047,0x2a6126]){
+function tree(h=5,fruits=0,canopyCols=null){
  const g=new THREE.Group();ALLTREES.push(g);
- g.add(cyl(h*0.035,h*0.07,h*0.52,0x74522f,0,h*0.26,0,14));
+ const tint=canopyCols?0xd8e6a0:0xffffff;
+ g.add(cyl(h*0.03,h*0.065,h*0.55,0x6e4f30,0,h*0.27,0,14));
  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;
-  const rt=cone(h*0.05,h*0.16,0x74522f,Math.cos(a)*h*0.07,h*0.05,Math.sin(a)*h*0.07,8);
+  const rt=cone(h*0.045,h*0.15,0x6e4f30,Math.cos(a)*h*0.065,h*0.045,Math.sin(a)*h*0.065,8);
   rt.rotation.z=Math.cos(a)*0.7;rt.rotation.x=-Math.sin(a)*0.7;g.add(rt);}
- for(let i=0;i<6;i++){const a=i/6*Math.PI*2+0.4;
-  const br=cyl(h*0.016,h*0.032,h*0.34,0x74522f,Math.cos(a)*h*0.13,h*0.58,Math.sin(a)*h*0.13,10);
-  br.rotation.z=Math.cos(a)*0.85;br.rotation.x=-Math.sin(a)*0.85;g.add(br);}
- [[0.62,7,0.30],[0.78,6,0.27],[0.92,4,0.23]].forEach((L,li)=>{
-  for(let i=0;i<L[1];i++){const a=i/L[1]*Math.PI*2+li*0.55;
-   const rr=h*(0.3-li*0.055);
-   g.add(leafBall(h*L[2]*(0.85+rnd()*0.35),canopyCols[(i+li)%4],
-     Math.cos(a)*rr,h*L[0]+(rnd()-0.5)*h*0.05,Math.sin(a)*rr));}
-  g.add(leafBall(h*L[2]*1.15,canopyCols[li%4],0,h*L[0]+h*0.04,0));
- });
- for(let i=0;i<90;i++){const a=rnd()*Math.PI*2,rr=h*(0.14+rnd()*0.3);
-  g.add(leafBall(h*(0.045+rnd()*0.04),canopyCols[i%4],Math.cos(a)*rr,h*(0.54+rnd()*0.5),Math.sin(a)*rr+h*0.1));}
- for(let i=0;i<16;i++){const a=rnd()*Math.PI*2,rr=h*(0.3+rnd()*0.14);
-  const lf=cone(h*0.045,h*0.16,canopyCols[i%4],Math.cos(a)*rr,h*(0.5+rnd()*0.2),Math.sin(a)*rr+h*0.16,7);
-  lf.rotation.z=Math.cos(a)*0.9;lf.rotation.x=-Math.sin(a)*0.9;g.add(lf);}
+ const branchTips=[];
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2+0.4,tilt=0.55+rnd()*0.5,bl=h*(0.3+rnd()*0.14);
+  const br=cyl(h*0.012,h*0.03,bl,0x6e4f30,Math.cos(a)*h*0.11,h*0.6,Math.sin(a)*h*0.11,9);
+  br.rotation.z=Math.cos(a)*tilt;br.rotation.x=-Math.sin(a)*tilt;g.add(br);
+  branchTips.push([Math.cos(a)*(h*0.11+Math.sin(tilt)*bl*0.8),h*0.6+Math.cos(tilt)*bl*0.75,Math.sin(a)*(h*0.11+Math.sin(tilt)*bl*0.8)]);}
+ const canopy=leafCanopy(h*0.42,h*0.3,h*0.42,Math.round(85+h*11),h*0.23,tint);
+ canopy.position.y=h*0.82;g.add(canopy);
+ branchTips.forEach(p=>{const c=leafCanopy(h*0.17,h*0.13,h*0.17,16,h*0.22,tint);
+  c.position.set(p[0],p[1],p[2]);g.add(c);});
  g.userData.fruits=[];
  for(let i=0;i<fruits;i++){const a=i*2.39996+0.7;
-  const d=durian(0.3);const rr=h*0.3;
-  d.position.set(Math.cos(a)*rr*1.08,h*(0.4+((i*37)%10)/10*0.22),Math.abs(Math.sin(a))*rr*0.9+rr*1.15);
+  const d=durian(0.3);const rr=h*0.32;
+  d.position.set(Math.cos(a)*rr*1.05,h*(0.42+((i*37)%10)/10*0.24),Math.abs(Math.sin(a))*rr*0.85+rr*1.1);
   d.rotation.z=Math.sin(i*3.1)*0.25;g.add(d);g.userData.fruits.push(d);}
  return g;
 }
 function seedling(s=1){
  const g=new THREE.Group();
- g.add(cyl(0.34,0.42,0.55,0x2b2b30,0,0.28,0,18));
- g.add(cyl(0.36,0.36,0.07,0x4a3826,0,0.56,0,18));
- g.add(cyl(0.04,0.065,0.95,0x74522f,0,1.0,0,10));
- [[-0.34,1.5,0,0.42],[0.34,1.62,0.08,0.46],[0,1.85,-0.05,0.52],[-0.15,1.68,0.3,0.36],[0.2,1.45,-0.28,0.34]]
-  .forEach((p,i)=>g.add(leafBall(p[3],[0x3e8a34,0x55a047,0x2f6e2a][i%3],p[0],p[1],p[2])));
+ g.add(cyl(0.3,0.38,0.55,0x232328,0,0.28,0,18));
+ g.add(cyl(0.32,0.32,0.07,0x4a3826,0,0.56,0,18));
+ g.add(cyl(0.035,0.06,0.95,0x6e4f30,0,1.0,0,10));
+ const c=leafCanopy(0.62,0.5,0.62,48,0.62);c.position.y=1.62;g.add(c);
+ const c2=leafCanopy(0.4,0.32,0.4,28,0.5);c2.position.set(0.3,1.3,0.15);g.add(c2);
  g.scale.setScalar(s);return g;
 }
 function motor(color=0x2456c8){
@@ -337,13 +465,14 @@ function motor(color=0x2456c8){
 function stall(sign,signBg,roofC=0xc8452c){
  const g=new THREE.Group();
  g.add(box(3.5,0.16,1.55,0x9a683c,0,1.12,0));
- g.add(box(3.5,1.05,0.12,0x7d5527,0,0.55,0.72));
+ g.add(texMesh(new THREE.BoxGeometry(3.5,1.05,0.12),plankTex('#9a683c'),0,0.55,0.72));
  for(let i=0;i<7;i++)g.add(box(0.07,1.0,0.05,0x64431f,-1.5+i*0.5,0.55,0.79));
  [[-1.62,-0.62],[1.62,-0.62],[-1.62,0.62],[1.62,0.62]].forEach(p=>g.add(box(0.15,1.12,0.15,0x6b4a2a,p[0],0.56,p[1])));
  g.add(box(3.3,0.1,0.5,0x9a683c,0,1.85,-0.55));
  [[-1.72],[1.72]].forEach(p=>g.add(cyl(0.07,0.07,3.3,0x6b4a2a,p[0],1.65,0.68,12)));
  [[-1.72],[1.72]].forEach(p=>g.add(cyl(0.07,0.07,3.0,0x6b4a2a,p[0],1.5,-0.68,12)));
- for(let i=0;i<8;i++){const seg=box(0.52,0.09,2.15,i%2?0xffffff:roofC,-1.82+i*0.52,3.32,0);
+ for(let i=0;i<8;i++){const seg=texMesh(new THREE.BoxGeometry(0.52,0.09,2.15),
+   i%2?plankTex('#f2ead8'):tileTex('#'+roofC.toString(16).padStart(6,'0')),-1.82+i*0.52,3.32,0);
   seg.rotation.x=0.17;g.add(seg);}
  g.add(box(4.15,0.34,0.07,roofC,0,3.08,1.02));
  const s=textPlane(sign,3.4,0.7,signBg,'#4a2c10',92);
@@ -368,7 +497,7 @@ function newShot(skyTop,skyBot,fogC){
  g.add(skyDome(skyTop,skyBot));
  const s={g,fog:fogC,anim:null,card:null};shots.push(s);return s;
 }
-const heroOpts={shirt:0xf2762e,stripe:0xffd94d,pants:0x1f6f6b};
+const heroOpts={shirt:0xf2762e,stripe:0x8a2f3a,pants:0x1f6f6b};
 const driftClouds=(cl,t)=>cl.forEach((c,i)=>{c.position.x=c.userData.x0+((t*0.22+i*3.7)%9)-4.5;});
 const clamp01=v=>Math.max(0,Math.min(1,v));
 const easeIO=v=>{v=clamp01(v);return v<0.5?2*v*v:1-Math.pow(-2*v+2,2)/2;};
@@ -394,7 +523,8 @@ function animBirds(t){BIRDS.forEach(b=>{const u=b.userData;
 function resetPoses(){ALLCHARS.forEach(c=>{const u=c.userData;
  u.torso.rotation.set(0,0,0);u.torso.scale.set(1,1,1);
  u.headG.rotation.set(0,0,0);u.headG.position.set(0,u.HEAD_Y,0);
- u.armL.rotation.set(0,0,0.14);u.armR.rotation.set(0,0,-0.14);
+ u.armL.rotation.set(0,0,-0.48);u.armR.rotation.set(0,0,0.48);
+ if(u.elbowL){u.elbowL.rotation.set(-0.28,0,0.3);u.elbowR.rotation.set(-0.28,0,-0.3);}
  u.legL.rotation.set(0,0,0);u.legR.rotation.set(0,0,0);
  c.rotation.z=0;});}
 function idleAll(t){ALLCHARS.forEach((c,i)=>{
@@ -404,6 +534,7 @@ function idleAll(t){ALLCHARS.forEach((c,i)=>{
  u.torso.rotation.z+=Math.sin(t*1.35+ph)*0.018;
  u.headG.position.y=u.HEAD_Y+Math.sin(t*2.1+ph)*0.02;
  u.headG.rotation.z+=Math.sin(t*1.15+ph)*0.022;
+ if(u.elbowL){u.elbowL.rotation.x+=Math.sin(t*1.9+ph)*0.05;u.elbowR.rotation.x+=Math.cos(t*1.7+ph)*0.05;}
  const blink=(Math.sin(t*0.9+ph*2.7)>0.985)?0.12:1;
  Object.values(u.faces).forEach(f=>{if(f.visible)f.scale.y=blink;});
 });}
@@ -418,17 +549,26 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  g.add(house(-5.6,-7.5,0xf2e3c2,0xa03c28,1.05));g.add(house(5.8,-8.5,0xd8ecf7,0x8a5a33,0.95));
  fence(g,-6.5,-2.2,-4.6);fence(g,2.6,6.5,-4.6);
  const hut=new THREE.Group();
- hut.add(box(3.9,0.22,2.9,0x9a683c,0,0.62,0));
- hut.add(box(3.9,0.5,2.9,0x7d5527,0,0.28,0));
- [[-1.78,-1.28],[1.78,-1.28],[-1.78,1.28],[1.78,1.28]].forEach(p=>hut.add(cyl(0.1,0.11,2.9,0x6b4a2a,p[0],2.07,p[1],12)));
- const roof=cone(3.35,1.65,0xa83c26,0,3.85,0,4);roof.rotation.y=Math.PI/4;roof.scale.set(1.22,1,0.95);hut.add(roof);
- const roof2=cone(2.5,1.1,0xbf4a2e,0,4.5,0,4);roof2.rotation.y=Math.PI/4;roof2.scale.set(1.22,1,0.95);hut.add(roof2);
- const sign=textPlane('POS RONDA',2.35,0.55,'#fdf6e0','#333333',96);
- sign.position.set(0,3.28,1.35);hut.add(sign);
+ hut.add(texMesh(new THREE.BoxGeometry(3.9,0.22,2.9),plankTex('#b07a3e'),0,0.62,0));
+ hut.add(texMesh(new THREE.BoxGeometry(3.9,0.5,2.9),plankTex('#8a5f33'),0,0.28,0));
+ [[-1.78,-1.28],[1.78,-1.28],[-1.78,1.28],[1.78,1.28]].forEach(p=>{
+  hut.add(cyl(0.1,0.11,2.9,0x8aa653,p[0],2.07,p[1],12));
+  [1.2,2.0,2.8].forEach(y=>hut.add(cyl(0.115,0.115,0.08,0x6d8a3e,p[0],y,p[1],12)));});
+ const roof=texMesh(new THREE.ConeGeometry(3.35,1.65,4),tileTex(),0,3.85,0);
+ roof.rotation.y=Math.PI/4;roof.scale.set(1.22,1,0.95);hut.add(roof);
+ const roof2=texMesh(new THREE.ConeGeometry(2.5,1.1,4),tileTex('#c95f3a','#9a4026','#d97a4e'),0,4.5,0);
+ roof2.rotation.y=Math.PI/4;roof2.scale.set(1.22,1,0.95);hut.add(roof2);
+ [1.05,1.45].forEach(y=>{const rail=cyl(0.04,0.04,3.6,0xa8b86a,0,y,1.28,10);
+  rail.rotation.z=Math.PI/2;hut.add(rail);});
+ const sign=textPlane('POS RONDA',2.1,0.5,'#1e4d3a','#ffffff',96,'#ffffff');
+ sign.position.set(0,2.78,2.05);hut.add(sign);
  hut.add(box(3.4,0.14,0.55,0x8a5a33,0,1.06,-0.75));
  hut.position.set(-1.7,0,-3.4);hut.scale.setScalar(0.92);g.add(hut);
  const t1=tree(5.2);t1.position.set(3.9,0,-4.6);g.add(t1);
  const t2=tree(4.4);t2.position.set(-5.2,0,-4.2);g.add(t2);
+ const bp1=bananaPlant(1.15);bp1.position.set(4.9,0,-2.6);g.add(bp1);
+ const bp2=bananaPlant(0.95);bp2.position.set(-4.9,0,-1.9);g.add(bp2);
+ for(let i=0;i<3;i++){const sd=seedling(0.72);sd.position.set(-4.3+i*0.7,0,1.1);g.add(sd);}
  const f1=character({shirt:0x3f7fbf,stripe:0xffffff,pants:0x444455,skin:0xb57748});
  f1.position.set(-2.6,0.72,-2.15);f1.scale.setScalar(0.74);f1.userData.baseY=0.72;g.add(f1);
  const f2=character({shirt:0x53a05a,stripe:0xffd94d,pants:0x6b4a2a,skin:0xa0683c});
@@ -450,8 +590,11 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
    f.rotation.z=Math.sin(ph)*0.09*amp;
    f.userData.legL.rotation.x=-1.15+Math.sin(ph)*0.25*amp;
    f.userData.legR.rotation.x=-1.15-Math.sin(ph)*0.25*amp;
-   f.userData.armR.rotation.z=lerp(-0.4,-2.5,laugh)+Math.sin(ph)*0.45*laugh;
-   f.userData.armL.rotation.x=-0.7+Math.cos(ph)*0.3*amp;
+   f.userData.armR.rotation.z=lerp(0.55,1.05,laugh)+Math.sin(ph)*0.3*laugh;
+   f.userData.elbowR.rotation.z=lerp(-0.3,-1.45,laugh);f.userData.elbowR.rotation.x=lerp(-0.4,-0.15,laugh);
+   f.userData.armL.rotation.z=lerp(-0.55,-1.05,laugh);
+   f.userData.elbowL.rotation.z=lerp(0.3,1.45,laugh);f.userData.elbowL.rotation.x=lerp(-0.4,-0.15,laugh);
+   f.userData.armL.rotation.x=-0.15+Math.cos(ph)*0.2*amp;
    f.userData.headG.rotation.x=lerp(0.05,-0.16,laugh)+Math.sin(ph)*0.1*laugh;
    f.userData.headG.rotation.y=lerp(0,0.45,seg(t,2.0,2.6));
   });
@@ -459,7 +602,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   hero.userData.headG.rotation.x=lerp(0.06,0.52,bow)+Math.sin(t*1.6)*0.02;
   hero.userData.headG.rotation.y=lerp(0,0.22,bow);
   hero.userData.torso.rotation.x=lerp(0,0.14,bow);
-  hero.userData.armL.rotation.z=lerp(0.18,0.32,bow);hero.userData.armR.rotation.z=lerp(-0.18,-0.32,bow);
+  hero.userData.armL.rotation.z=lerp(-0.48,-0.55,bow);hero.userData.armR.rotation.z=lerp(0.48,0.55,bow);
   hero.userData.armL.rotation.x=0.1+Math.sin(t*2.1)*0.03;hero.userData.armR.rotation.x=0.1-Math.sin(t*2.1)*0.03;
   hero.rotation.z=Math.sin(t*1.5)*0.02;
   hero.position.y=Math.abs(Math.sin(t*1.5))*0.012;
@@ -487,6 +630,8 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   const sd=seedling(0.92+r*0.14);
   sd.position.set(-3.6+i*1.8,0,-2.5-r*1.65);g.add(sd);
  }
+ const bp3=bananaPlant(1.2);bp3.position.set(-4.7,0,-1.6);g.add(bp3);
+ const bp4=bananaPlant(1.0);bp4.position.set(4.8,0,-2.2);g.add(bp4);
  const sign=textPlane('BIBIT DURIAN',2.9,0.66,'#fdf6e0','#2e5b26',92);
  sign.position.set(0,4.35,-4.3);g.add(sign);
  g.add(cyl(0.07,0.07,4.35,0x6b4a2a,-1.35,2.17,-4.38,10));
@@ -511,7 +656,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   hero.scale.y=1-Math.sin(Math.min(1,Math.max(0,(t-2.0)/0.35))*Math.PI)*0.05;
   hero.userData.armL.rotation.x=lerp(-0.25,-1.3,lift)+Math.sin(t*3.4)*0.05;
   hero.userData.armR.rotation.x=lerp(-0.25,-1.3,lift)-Math.sin(t*3.4)*0.05;
-  hero.userData.armL.rotation.z=0.35;hero.userData.armR.rotation.z=-0.35;
+  hero.userData.armL.rotation.z=-0.35;hero.userData.armR.rotation.z=0.35;
   hero.userData.headG.rotation.x=lerp(0.12,-0.1,lift);
   hero.userData.headG.rotation.y=Math.sin(t*1.7)*0.08;
   seed.position.set(0.38,lerp(-0.4,0.42,easeBack(lift))+hop,2.45);
@@ -530,8 +675,8 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  for(let i=0;i<60;i++){const peb=sph(0.07+rnd()*0.09,rnd()<0.5?0x6e5138:0x4a3826,(rnd()-0.5)*9,-0.4-rnd()*2.6,1.95,1,0.7,0.5);
   peb.castShadow=false;g.add(peb);}
  grassTufts(g,50,8);
- for(let i=0;i<7;i++){const b=leafBall(1.5+rnd(),[0x2f6e2a,0x3e8a34,0x2a6126][i%3],-7+i*2.3,4.6+rnd()*1.6,-6.5);
-  b.castShadow=false;g.add(b);}
+ for(let i=0;i<7;i++){const b=leafCanopy(1.7,1.3,1.2,36,1.35);
+  b.position.set(-7+i*2.3,4.6+rnd()*1.6,-6.5);b.castShadow=false;g.add(b);}
  g.add(cyl(0.62,0.92,5.6,0x7a5636,0,2.8,0,26));
  for(let i=0;i<9;i++){const a=(i/9)*Math.PI*2;
   const strip=box(0.09,5.2,0.06,0x64431f,Math.sin(a)*0.72,2.8,Math.cos(a)*0.72);
@@ -544,8 +689,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  g.add(bud);
  const sprout=new THREE.Group();
  sprout.add(cyl(0.07,0.11,1.9,0x57a047,0,0.95,0,12));
- [[-0.55,2.0,0,0.62],[0.55,2.2,0.1,0.66],[0,2.55,-0.05,0.75],[-0.25,2.35,0.4,0.5],[0.3,1.9,-0.4,0.48]]
-  .forEach((p,i)=>sprout.add(leafBall(p[3],[0x55a047,0x3e8a34,0x6db354][i%3],p[0],p[1],p[2])));
+ const sproutCanopy=leafCanopy(0.95,0.75,0.95,64,0.85);sproutCanopy.position.y=2.25;sprout.add(sproutCanopy);
  sprout.position.set(0.55,3.55,0.85);g.add(sprout);
  for(let i=0;i<9;i++){const a=(i/9)*Math.PI*2+0.3;
   const root=cyl(0.035,0.15,2.9,0xc9a876,Math.cos(a)*1.05,-1.25,Math.sin(a)*0.4+1.95,10);
@@ -594,7 +738,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  const yt=tree(3.1,0,dryCols);yt.position.set(2.5,0,-2.2);g.add(yt);
  const yt2=tree(2.6,0,dryCols);yt2.position.set(-4.4,0,-3.8);g.add(yt2);
  const yt3=tree(3.6,0,dryCols);yt3.position.set(5.4,0,-5);g.add(yt3);
- for(let i=0;i<8;i++)g.add(leafBall(0.4+rnd()*0.3,0xa89a4a,(rnd()-0.5)*12,0.3,-4+rnd()*6));
+ for(let i=0;i<8;i++){const b=leafCanopy(0.55,0.4,0.55,36,0.55,0xe6e0a8);b.position.set((rnd()-0.5)*12,0.35,-4+rnd()*6);g.add(b);}
  for(let i=0;i<7;i++)g.add(sph(0.22+rnd()*0.25,0x9a8a76,(rnd()-0.5)*11,0.14,-3.5+rnd()*6.5,1,0.65,1));
  const hero=character(heroOpts);g.add(hero);
  hero.userData.setExpr('capek');
@@ -676,7 +820,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
    d.scale.setScalar(Math.max(0.01,pk));d.rotation.z=Math.sin(t*1.8+i)*0.08;});
   const cel=seg(t,5.1,5.6);
   hero.userData.armR.rotation.z=lerp(-0.3,-2.75,cel)+Math.sin(t*4.2)*0.42*cel;
-  hero.userData.armL.rotation.z=lerp(0.3,0.9,cel)+Math.cos(t*4.2)*0.2*cel;
+  hero.userData.armL.rotation.z=lerp(-0.48,-0.95,cel)+Math.cos(t*4.2)*0.2*cel;
   const hopPh=Math.abs(Math.sin(t*4.2));
   hero.position.y=hopPh*0.13*cel;
   hero.scale.y=1-Math.sin(Math.min(1,hopPh)*Math.PI)*0.04*cel;
@@ -727,9 +871,9 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   hero.userData.torso.rotation.x=lerp(0,0.15,sad);
   const scoop=seg(t,9.9,10.4);
   hero.userData.armR.rotation.x=lerp(Math.sin(t*2.1)*0.05,-1.15,scoop)+Math.sin(t*7.5)*0.34*scoop;
-  hero.userData.armR.rotation.z=lerp(-0.3,-0.55,scoop);
+  hero.userData.armR.rotation.z=lerp(0.48,0.6,scoop);
   hero.userData.armL.rotation.x=lerp(-Math.sin(t*2.1)*0.05,-0.85,scoop);
-  hero.userData.armL.rotation.z=lerp(0.3,0.5,scoop);
+  hero.userData.armL.rotation.z=lerp(-0.48,-0.6,scoop);
   hero.userData.headG.rotation.x=lerp(hero.userData.headG.rotation.x,0.4,scoop);
   scoopProp.visible=scoop>0.05;
   scoopProp.scale.setScalar(Math.max(0.01,easeBack(scoop)));
@@ -796,7 +940,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
    cu.position.x=lerp(baseX+(i<2?-3.2:3.2),baseX,inn);
    if(inn<0.98)poseWalk(cu,t+i,6.2,0.85);
    else{cu.position.y=Math.abs(Math.sin(t*4.6+i*1.35))*0.1;
-    cu.userData.armR.rotation.z=-2.3+Math.sin(t*4.6+i)*0.38;
+    cu.userData.armR.rotation.z=2.3+Math.sin(t*4.6+i)*0.38;
     cu.userData.armL.rotation.x=-0.5+Math.cos(t*4.6+i)*0.28;
     cu.userData.legL.rotation.x=Math.sin(t*4.6+i)*0.15;
     cu.userData.legR.rotation.x=-Math.sin(t*4.6+i)*0.15;}
@@ -854,14 +998,14 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   const heroY=lerp(heroGroundY,heroSeatY,easeIO(mount))+Math.sin(mount*Math.PI)*0.35+bob;
   hero.position.set(heroX,heroY,1.9);
   hero.rotation.y=lerp(0.3,Math.PI/2,mount);
-  if(mount<0.05){hero.userData.armR.rotation.z=-2.6+Math.sin(t*4.5)*0.35;
+  if(mount<0.05){hero.userData.armR.rotation.z=2.6+Math.sin(t*4.5)*0.35;
    hero.position.y=Math.abs(Math.sin(t*4.5))*0.09;}
   hero.userData.legL.rotation.x=lerp(0,-1.08,mount);
   hero.userData.legR.rotation.x=lerp(0,-1.08,mount);
   hero.userData.armL.rotation.x=lerp(0,-1.08,mount);
   hero.userData.armR.rotation.x=lerp(hero.userData.armR.rotation.x,-1.08,mount);
-  hero.userData.armL.rotation.z=lerp(0.3,0.42,mount);
-  hero.userData.armR.rotation.z=lerp(-2.6,-0.42,mount);
+  hero.userData.armL.rotation.z=lerp(-0.48,-0.42,mount);
+  hero.userData.armR.rotation.z=lerp(2.6,0.42,mount);
   hero.userData.headG.rotation.y=lerp(0,0.35,mount)+Math.sin(t*2.0)*0.04;
   hero.userData.torso.rotation.x=lerp(0,0.14,mount);
   const frX=lerp(2.45,x-1.05,friendHop);
@@ -870,7 +1014,7 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   friend.rotation.y=lerp(-0.4,Math.PI/2,friendHop);
   friend.userData.legL.rotation.x=lerp(Math.sin(t*6)*0.4*(friendHop<0.05?1:0),-1.05,friendHop);
   friend.userData.legR.rotation.x=lerp(-Math.sin(t*6)*0.4*(friendHop<0.05?1:0),-1.05,friendHop);
-  friend.userData.armR.rotation.z=lerp(-2.4,-2.85,friendHop)+Math.sin(t*5.4)*0.42;
+  friend.userData.armR.rotation.z=lerp(2.4,2.85,friendHop)+Math.sin(t*5.4)*0.42;
   friend.userData.armL.rotation.x=lerp(0,-0.85,friendHop);
   friend.userData.headG.rotation.y=lerp(0,0.3,friendHop);
   dusts.forEach((d,i)=>{
