@@ -1,0 +1,72 @@
+name: Render Three.js
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chunk: 0, start: 0, end: 253 }
+          - { chunk: 1, start: 253, end: 506 }
+          - { chunk: 2, start: 506, end: 759 }
+          - { chunk: 3, start: 759, end: 1012 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install chrome-headless-shell
+        run: |
+          OUT=$(npx -y @puppeteer/browsers install chrome-headless-shell@stable --path "$RUNNER_TEMP/browsers")
+          echo "$OUT"
+          CHROME_BIN=$(echo "$OUT" | tail -n 1 | awk '{print $2}')
+          echo "CHROME_BIN=$CHROME_BIN" >> "$GITHUB_ENV"
+          "$CHROME_BIN" --version
+      - name: Render chunk ${{ matrix.chunk }} (frame ${{ matrix.start }}-${{ matrix.end }})
+        env:
+          RW: "1280"
+          RH: "720"
+        run: |
+          echo "RENDER_START_EPOCH=$(date +%s)"
+          node render.mjs 20 50.6 frames ${{ matrix.start }} ${{ matrix.end }}
+          echo "RENDER_END_EPOCH=$(date +%s)"
+          ls frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: frames/
+          retention-days: 7
+
+  gabung:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download semua frame
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: frames-all
+          merge-multiple: true
+      - name: Gabung jadi MP4
+        run: |
+          echo "MERGE_START_EPOCH=$(date +%s)"
+          ls frames-all | wc -l
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          ffmpeg -y -framerate 20 -start_number 0 -i frames-all/f%05d.jpg \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
+            -movflags +faststart hasil-render.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 hasil-render.mp4
+          echo "MERGE_END_EPOCH=$(date +%s)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hasil-render
+          path: hasil-render.mp4
+          retention-days: 7
