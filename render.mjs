@@ -1,10 +1,10 @@
 // CI render v3: workflow memanggil `node render.mjs 20 50.6 frames START END`
-// chunk 0..1012 dipetakan ke 1844 frame (61.46s @30fps) vertikal 540x960 (aset terkunci, optimasi).
+// chunk 0..1012 dipetakan ke 1898 frame (63.27s @30fps) vertikal 540x960 (aset terkunci, optimasi).
 // Artifact gabungan workflow masih -framerate 20; timing diperbaiki saat mux lokal (setpts/1.5).
 import puppeteer from 'puppeteer-core';
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const here=path.dirname(fileURLToPath(import.meta.url));
-const FPS=30, TOTAL=1844;
+const FPS=30, TOTAL=1898;
 const OUT=process.argv[4]||'frames';
 const rawStart=parseInt(process.argv[5]||'0'), rawEnd=parseInt(process.argv[6]||'1012');
 const START=Math.round(rawStart*TOTAL/1012), END=Math.round(rawEnd*TOTAL/1012);
