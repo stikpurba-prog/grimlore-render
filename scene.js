@@ -209,6 +209,7 @@ function textPlane(txt,w,h,bg,fg,fs=96,border='#8a5a33'){
 
 
 function poseWalk(c,t,speed=5.4,amp=1){
+ if(amp<0.02)return;
  const u=c.userData,ph=t*speed;
  const shaped=v=>Math.sign(v)*Math.pow(Math.abs(v),0.75);
  const w=shaped(Math.sin(ph)),wLag=shaped(Math.sin(ph-0.65)),wHead=Math.sin(ph-1.1);
@@ -1516,6 +1517,7 @@ function setArm(c,side,rz,rx,erz,erx){
  else{u.armR.rotation.z=rz;u.armR.rotation.x=rx;u.elbowR.rotation.z=erz;u.elbowR.rotation.x=erx;}
 }
 function posePinggang(c,k=1){
+ if(k<0.02)return;
  setArm(c,-1,lerp(-0.34,-0.85,k),-0.12,lerp(0.3,1.95,k),-0.15);
  setArm(c,1,lerp(0.34,0.85,k),-0.12,lerp(-0.3,-1.95,k),-0.15);
 }
@@ -1524,6 +1526,7 @@ function poseSilang(c,k=1){ // tangan bersilang di dada, bosan menunggu
  setArm(c,1,lerp(0.34,0.55,k),lerp(0,-0.72,k),lerp(-0.3,-1.35,k),lerp(-0.3,-0.7,k));
 }
 function gesturNgomong(c,t,k=1){ // tangan kanan ngomong, kepala ikut
+ if(k<0.02)return;
  const u=c.userData,w=Math.sin(t*5.2)*k;
  setArm(c,1,lerp(0.34,1.25,k),-0.65+w*0.35,lerp(-0.3,-0.55,k)+w*0.2,-0.25);
  u.headG.rotation.z+=Math.sin(t*5.2-0.6)*0.06*k;
@@ -1692,7 +1695,7 @@ function animButirPakan(g,t,t0,from,to){
   hero.userData.setExpr(t<5.55?'sad':t<6.45?'kaget':'big');
   const popHead=1+pulse(t,6.45,6.95)*0.09;
   hero.userData.headG.scale.set(popHead,popHead,popHead);
-  setArm(hero,1,lerp(2.55,1.7,ide),-0.55,lerp(-1.05,-0.15,ide),-0.15); // tunjuk papan
+  if(t>=6.45)setArm(hero,1,lerp(2.55,1.7,ide),-0.55,lerp(-1.05,-0.15,ide),-0.15); // tunjuk papan
   hero.userData.headG.rotation.y=lerp(0,-0.45,seg(t,5.55,6.1))+ide*0.2;
   hero.position.y+=pulse(t,6.6,7.15)*0.16; // lompat kecil dapat ide
   q.forEach(c=>c.userData.setExpr(t>6.45?'netral':'sad'));};
@@ -1741,8 +1744,8 @@ function animButirPakan(g,t,t0,from,to){
   poseWalk(hero,t,5.2,seg(t,4.35,4.6)*(1-seg(t,4.8,5.05))+seg(t,5.0,5.3)*(1-seg(t,7.1,7.45))*0.95);
   const tarik=seg(t,4.9,5.25);
   hero.userData.torso.rotation.x+=0.22*tarik;
-  setArm(hero,-1,lerp(-0.34,-0.95,tarik),lerp(0,0.8,tarik),0.25,-0.2);
-  setArm(hero,1,lerp(0.34,0.95,tarik),lerp(0,0.8,tarik),-0.25,-0.2);
+  if(t>=4.9)setArm(hero,-1,lerp(-0.34,-0.95,tarik),lerp(0,0.8,tarik),0.25,-0.2);
+  if(t>=4.9)setArm(hero,1,lerp(0.34,0.95,tarik),lerp(0,0.8,tarik),-0.25,-0.2);
   ger.position.x=lerp(3.7,1.85,angkut);
   ger.position.y=Math.abs(Math.sin(t*9))*0.035*angkut*(1-angkut)*4;
   ger.rotation.z=Math.sin(t*9-0.8)*0.018*angkut*(1-angkut)*4;
@@ -1786,14 +1789,14 @@ function animButirPakan(g,t,t0,from,to){
   const jongkok=seg(t,2.6,2.95)*(1-seg(t,3.45,3.85));
   hero.position.y-=jongkok*0.3;hero.userData.torso.rotation.x+=0.45*jongkok;
   hero.userData.legL.rotation.x=-1.05*jongkok;hero.userData.legR.rotation.x=0.5*jongkok;
-  setArm(hero,1,lerp(0.34,1.15,jongkok),-0.9,-0.2,-0.25);
+  if(t>=2.6)setArm(hero,1,lerp(0.34,1.15,jongkok),-0.9,-0.2,-0.25);
   pump.position.y=0.25+Math.abs(Math.sin(t*19))*0.028*pompa;
   pumpTop.position.y=0.55+Math.abs(Math.sin(t*19))*0.028*pompa;
   animPercikan(bubbles,pompa>0.05?cyc(t,0.55):0);
   animKolam(kolam,t,lerp(0.3,0.91,isi),pompa);
   // lap keringat setelah pompa nyala
   const lap=pulse(t,3.5,4.05);
-  setArm(hero,-1,lerp(-0.34,-2.35,lap),-0.4,lerp(0.3,1.15,lap),-0.2);
+  if(t>=3.5)setArm(hero,-1,lerp(-0.34,-2.35,lap),-0.4,lerp(0.3,1.15,lap),-0.2);
   hero.userData.headG.rotation.z+=0.16*lap;
   // pasar bibit: jalan, tunjuk, tawar, bayar, angkat kantong
   const pasarK=seg(t,4.05,4.85);
@@ -1802,7 +1805,7 @@ function animButirPakan(g,t,t0,from,to){
   hero.rotation.y=lerp(-0.75,0.45,pasarK);
   poseWalk(hero,t,6.2,seg(t,4.05,4.3)*(1-seg(t,4.65,4.95)));
   const pilih=seg(t,5.35,5.85);
-  setArm(hero,1,lerp(0.34,1.6,pilih),-0.6+Math.sin(t*6)*0.09*pilih,-0.12,-0.1);
+  if(t>=5.35)setArm(hero,1,lerp(0.34,1.6,pilih),-0.6+Math.sin(t*6)*0.09*pilih,-0.12,-0.1);
   hero.userData.headG.rotation.x+=0.22*pilih;
   bags[1].position.y=0.52+Math.abs(Math.sin(t*5.5))*0.09*pilih;
   bags.forEach(b=>b.userData.fish.forEach((f,i)=>{f.rotation.y+=0;f.position.y=-0.1+Math.sin(t*6+i*2)*0.09;}));
@@ -1819,7 +1822,7 @@ function animButirPakan(g,t,t0,from,to){
    lerp(0.52,1.95,Math.sin(clamp01(pulang)*Math.PI*0.62)),lerp(0.15,0.85,clamp01(pulang)));
   bagHero.rotation.z=Math.sin(t*5)*0.1*clamp01(pulang);
   bagHero.userData.fish.forEach((f,i)=>{f.position.y=-0.1+Math.sin(t*7+i*2.2)*0.1;f.rotation.y=t*1.5+i;});
-  setArm(hero,-1,lerp(-0.34,-1.85,clamp01(pulang)),-0.5,0.45,-0.25);
+  if(t>=6.85)setArm(hero,-1,lerp(-0.34,-1.85,clamp01(pulang)),-0.5,0.45,-0.25);
   if(t>=7.35)hero.position.x=lerp(1.95,1.45,seg(t,7.35,8.05));
   poseWalk(hero,t,5.6,seg(t,7.35,7.6)*0.9);
   hero.rotation.y=lerp(0.45,-0.35,seg(t,7.35,7.9));
@@ -1869,8 +1872,8 @@ function animButirPakan(g,t,t0,from,to){
   const taburK=seg(t,4.35,4.7)*(1-seg(t,5.75,6.05));
   const lempar=cyc(Math.max(0,t-4.4),0.48);
   const ayun=lempar<0.45?-Math.sin(lempar/0.45*Math.PI*0.5):Math.sin((lempar-0.45)/0.55*Math.PI);
-  setArm(hero,1,lerp(0.34,1.55+ayun*0.75,taburK),-0.7+ayun*0.3,-0.3,-0.2);
-  setArm(hero,-1,lerp(-0.34,-1.05,taburK),-0.85,0.6,-0.3);
+  if(t>=4.35)setArm(hero,1,lerp(0.34,1.55+ayun*0.75,taburK),-0.7+ayun*0.3,-0.3,-0.2);
+  if(t>=4.35)setArm(hero,-1,lerp(-0.34,-1.05,taburK),-0.85,0.6,-0.3);
   hero.userData.torso.rotation.y+=ayun*0.16*taburK;
   hero.position.y+=Math.max(0,ayun)*0.05*taburK;
   animButirPakan(pakan,t,4.62,[2.15,1.95,1.15],[0.15,1.0,0.1]);
@@ -1879,8 +1882,8 @@ function animButirPakan(g,t,t0,from,to){
   const catat=segBack(t,6.05,6.55);
   buku.visible=t>6.0;bukuCover.visible=t>6.0;pensil.visible=t>6.0;
   buku.scale.setScalar(Math.max(0.05,catat));bukuCover.scale.setScalar(Math.max(0.05,catat));
-  setArm(hero,-1,lerp(-0.34,-1.1,clamp01(catat)),-0.9,0.7,-0.3);
-  setArm(hero,1,lerp(0.34,0.95,clamp01(catat)),-0.95,-0.8,-0.35);
+  if(t>=6.05)setArm(hero,-1,lerp(-0.34,-1.1,clamp01(catat)),-0.9,0.7,-0.3);
+  if(t>=6.05)setArm(hero,1,lerp(0.34,0.95,clamp01(catat)),-0.95,-0.8,-0.35);
   pensil.position.x=1.88+Math.sin(t*11)*0.075*clamp01(catat);
   pensil.position.y=1.6+Math.cos(t*11)*0.03*clamp01(catat);
   const lihatBuku=0.5+0.5*Math.sin(t*1.9);
@@ -1953,8 +1956,8 @@ function animButirPakan(g,t,t0,from,to){
   ember.position.set(1.45+ayun*0.55*begadang,1.25+Math.cos(siklus*Math.PI*2)*0.34*begadang,1.2+ayun*0.2*begadang);
   ember.rotation.z=ayun*0.95*begadang;
   animPercikan(buangSplash,begadang>0.5&&siklus>0.72&&siklus<0.97?(siklus-0.72)/0.25:0);
-  setArm(hero,1,lerp(0.34,1.7,begadang),-0.7+ayun*0.35*begadang,-0.35,-0.25);
-  setArm(hero,-1,lerp(-0.34,-1.4,begadang),-0.7-ayun*0.3*begadang,0.45,-0.25);
+  if(t>=6.35)setArm(hero,1,lerp(0.34,1.7,begadang),-0.7+ayun*0.35*begadang,-0.35,-0.25);
+  if(t>=6.35)setArm(hero,-1,lerp(-0.34,-1.4,begadang),-0.7-ayun*0.3*begadang,0.45,-0.25);
   hero.userData.torso.rotation.x+=0.24*begadang+ayun*0.11*begadang;
   hero.userData.torso.rotation.y+=ayun*0.14*begadang;
   hero.userData.headG.rotation.x+=0.18*begadang;
@@ -1995,7 +1998,7 @@ function animButirPakan(g,t,t0,from,to){
   strip.position.y=lerp(1.62,1.18,cek)-celup*0.22;
   stripCol.position.y=strip.position.y-0.22;
   stripCol.scale.y=0.4+0.6*seg(t,3.85,4.3);
-  setArm(hero,1,lerp(1.2,1.8,cek),-0.55-celup*0.25,-0.2,-0.2);
+  if(t>=3.15)setArm(hero,1,lerp(1.2,1.8,cek),-0.55-celup*0.25,-0.2,-0.2);
   hero.userData.headG.rotation.x+=0.24*cek;
   hero.userData.setExpr(t>4.15?'big':'smile');
   // buang endapan: serok menyendok, endapan coklat terangkat, air menjernih
@@ -2005,8 +2008,8 @@ function animButirPakan(g,t,t0,from,to){
   serok.rotation.z=lerp(0.75,-0.8,buang);
   serok.position.y=1.3+sendok*0.42;serok.position.x=lerp(0.85,0.45,buang);
   endapan.visible=buang>0.35&&buang<0.97;
-  setArm(hero,1,lerp(1.8,1.45,buang),-0.6-sendok*0.3,-0.3,-0.2);
-  setArm(hero,-1,lerp(-0.34,-1.25,buang),-0.7,0.4,-0.25);
+  if(t>=4.45)setArm(hero,1,lerp(1.8,1.45,buang),-0.6-sendok*0.3,-0.3,-0.2);
+  if(t>=4.45)setArm(hero,-1,lerp(-0.34,-1.25,buang),-0.7,0.4,-0.25);
   hero.userData.torso.rotation.x+=0.2*sendok;
   kolam.userData.waterMat.color.setHex(0x7a5a30).lerp(new THREE.Color(0x4a7d4a),buang);
   kolam.userData.foam.scale.setScalar(1-0.35*buang);
@@ -2016,8 +2019,8 @@ function animButirPakan(g,t,t0,from,to){
   ikan.children.forEach(f=>f.scale.setScalar((0.72+0.5*segBack(t,5.6,7.3))));
   const rayakan=seg(t,6.15,6.6);
   hero.position.y+=pulse(t,6.2,6.85)*0.24+pulse(t,7.0,7.6)*0.18;
-  setArm(hero,1,lerp(1.45,2.65,rayakan),-0.4,-0.4,-0.2);
-  setArm(hero,-1,lerp(-1.25,-2.65,rayakan),-0.4,0.4,-0.2);
+  if(t>=6.15)setArm(hero,1,lerp(1.45,2.65,rayakan),-0.4,-0.4,-0.2);
+  if(t>=6.15)setArm(hero,-1,lerp(-1.25,-2.65,rayakan),-0.4,0.4,-0.2);
   hero.userData.setExpr(lincah>0.35?'big':'smile');
   const tepuk=seg(t,6.3,6.7);
   setArm(sen,1,lerp(0.34,1.35,tepuk),-0.95+Math.sin(t*11)*0.22*tepuk,-0.65,-0.3);
@@ -2079,8 +2082,8 @@ function animButirPakan(g,t,t0,from,to){
   poseWalk(hero,t,5.8,seg(t,2.6,2.85)*(1-seg(t,4.3,4.6)));
   const dorong=seg(t,2.95,3.3)*(1-seg(t,4.35,4.65));
   hero.userData.torso.rotation.x+=0.3*dorong;
-  setArm(hero,-1,lerp(-0.34,-0.95,dorong),lerp(0,-0.85,dorong),0.25,-0.2);
-  setArm(hero,1,lerp(0.34,0.95,dorong),lerp(0,-0.85,dorong),-0.25,-0.2);
+  if(t>=2.95)setArm(hero,-1,lerp(-0.34,-0.95,dorong),lerp(0,-0.85,dorong),0.25,-0.2);
+  if(t>=2.95)setArm(hero,1,lerp(0.34,0.95,dorong),lerp(0,-0.85,dorong),-0.25,-0.2);
   const lambai=seg(t,3.1,3.5)*(1-seg(t,4.5,4.9));
   setArm(owner,1,lerp(0.34,2.6,lambai),-0.3,lerp(-0.3,-0.9,lambai)+Math.sin(t*9)*0.35*lambai,-0.15);
   owner.position.y+=Math.abs(Math.sin(t*4.5))*0.045*lambai;
@@ -2110,13 +2113,13 @@ function animButirPakan(g,t,t0,from,to){
    b.visible=k>0.02&&k<0.98;
    b.position.set(lerp(2.45,2.35,k),1.75+Math.sin(k*Math.PI)*0.36,lerp(-0.15,0.95,k));
    b.rotation.set(0.4,t*4+i,0.2);});
-  setArm(hero,1,lerp(0.34,1.5,seg(t,6.1,6.5)),-0.8,-0.3,-0.2);
+  if(t>=6.1)setArm(hero,1,lerp(0.34,1.5,seg(t,6.1,6.5)),-0.8,-0.3,-0.2);
   const hitung=seg(t,6.8,7.15);
   hero.userData.headG.rotation.x+=0.34*hitung*(1-seg(t,7.45,7.75));
-  setArm(hero,-1,lerp(-0.34,-1.15,hitung),-0.9,0.7,-0.3);
+  if(t>=6.8)setArm(hero,-1,lerp(-0.34,-1.15,hitung),-0.9,0.7,-0.3);
   hero.position.y+=pulse(t,7.45,7.95)*0.26;
   const rayakan=seg(t,7.45,7.75);
-  setArm(hero,1,lerp(1.5,2.7,rayakan),-0.4,-0.4,-0.2);
+  if(t>=7.45)setArm(hero,1,lerp(1.5,2.7,rayakan),-0.4,-0.4,-0.2);
   const tepuk=seg(t,6.9,7.3);
   setArm(owner,1,lerp(0.34,1.35,tepuk),-0.95+Math.sin(t*11)*0.22*tepuk,-0.65,-0.3);
   setArm(owner,-1,lerp(-1.5,-1.35,tepuk),-0.95-Math.sin(t*11)*0.22*tepuk,0.65,-0.3);};
@@ -2155,7 +2158,7 @@ function animButirPakan(g,t,t0,from,to){
   owner.userData.headG.rotation.x+=Math.abs(Math.sin(t*5))*0.1*jabat;
   hero.userData.headG.rotation.x+=Math.abs(Math.sin(t*5-0.5))*0.1*jabat;
   const jempol=seg(t,2.2,2.55)*(1-seg(t,3.0,3.4));
-  setArm(owner,1,lerp(0.34,2.15,jempol),-0.35,-0.55,-0.1);
+  if(t>=2.2)setArm(owner,1,lerp(0.34,2.15,jempol),-0.35,-0.55,-0.1);
   owner.position.y+=Math.abs(Math.sin(t*5))*0.04*jempol;
   // bangun kolam kedua: mengembang overshoot, tangan mengencangkan
   const bangun=segBack(t,2.35,3.85);
@@ -2167,8 +2170,8 @@ function animButirPakan(g,t,t0,from,to){
   poseWalk(hero,t,6.0,seg(t,2.3,2.55)*(1-seg(t,2.75,3.05)));
   const kencang=seg(t,2.95,3.3)*(1-seg(t,3.95,4.3));
   const palu=Math.sin(t*8.5)*kencang;
-  setArm(hero,1,1.4+palu*0.4,-0.85+palu*0.3,-0.3,-0.25);
-  setArm(hero,-1,-1.4-palu*0.4,-0.85-palu*0.3,0.3,-0.25);
+  if(t>=2.95)setArm(hero,1,1.4+palu*0.4,-0.85+palu*0.3,-0.3,-0.25);
+  if(t>=2.95)setArm(hero,-1,-1.4-palu*0.4,-0.85-palu*0.3,0.3,-0.25);
   hero.userData.torso.rotation.x+=0.2*kencang;
   posePinggang(owner,seg(t,2.6,3.1));
   if(t>=2.55){owner.position.x=lerp(-0.85,-1.75,seg(t,2.55,3.15));owner.position.z=lerp(1.55,1.95,seg(t,2.55,3.15));}
@@ -2179,8 +2182,8 @@ function animButirPakan(g,t,t0,from,to){
   if(t>=4.15){hero.position.x=lerp(2.35,-1.2,seg(t,4.15,4.75));hero.position.z=lerp(1.15,1.7,seg(t,4.15,4.75));}
   hero.position.y+=pulse(t,4.75,5.35)*0.3;
   const rayakan=seg(t,4.7,5.05);
-  setArm(hero,1,lerp(1.4,2.7,rayakan),-0.4,-0.4,-0.2);
-  setArm(hero,-1,lerp(-1.4,-2.7,rayakan),-0.4,0.4,-0.2);
+  if(t>=4.7)setArm(hero,1,lerp(1.4,2.7,rayakan),-0.4,-0.4,-0.2);
+  if(t>=4.7)setArm(hero,-1,lerp(-1.4,-2.7,rayakan),-0.4,0.4,-0.2);
   hero.rotation.y=lerp(-0.85,-0.25,seg(t,4.6,5.1));
   // ibu membawa teh hangat, uap mengepul, Dimas menoleh + membungkuk terima kasih
   const tehK=seg(t,5.45,6.55);
@@ -2196,8 +2199,8 @@ function animButirPakan(g,t,t0,from,to){
   const terima=seg(t,6.5,6.9);
   hero.userData.headG.rotation.y=lerp(0,0.6,tehK);
   hero.userData.torso.rotation.x+=0.3*pulse(t,6.55,7.2);
-  setArm(hero,1,lerp(2.7,1.45,terima),-0.75,-0.35,-0.2);
-  setArm(hero,-1,lerp(-2.7,-0.85,terima),-0.6,0.5,-0.25);
+  if(t>=6.5)setArm(hero,1,lerp(2.7,1.45,terima),-0.75,-0.35,-0.2);
+  if(t>=6.5)setArm(hero,-1,lerp(-2.7,-0.85,terima),-0.6,0.5,-0.25);
   posePinggang(owner,1);
   owner.userData.headG.rotation.z=Math.sin(t*2)*0.05;};
  s.card=t=>t>4.35&&t<5.7?'<div class="big">LANGGANAN TETAP</div><div class="sub">kolam kedua + papan nama</div>':null;}
