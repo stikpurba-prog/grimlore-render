@@ -1471,537 +1471,235 @@ const temanHijau=()=>character({shirt:0x53a05a,stripe:0xffd94d,pants:0x6b4a2a,sk
 const penjual=()=>character({shirt:0x8a5fc0,stripe:0xffffff,pants:0x333344,skin:0x9a6538});
 const ibuPink=()=>character({shirt:0xd96a9b,stripe:0xffffff,pants:0xc98a5a,skin:0xc98a5a});
 
-// 1 pos ronda: diejek halaman sepetak, belum punya usaha (0-8.04)
-{
- const s=newShot('#3f9be0','#cfeafb',0xcfe8f7),g=s.g;
- const cl=lingkungan(g);
- const hut=posRondaV3();hut.position.set(-1.7,0,-3.4);hut.scale.setScalar(0.92);g.add(hut);
- const f1=temanBiru();f1.position.set(-3.15,0.42,-2.3);f1.scale.setScalar(0.85);g.add(f1);
- const f2=temanHijau();f2.position.set(-0.25,0.42,-2.3);f2.scale.setScalar(0.85);g.add(f2);
- f1.userData.setExpr('big');f2.userData.setExpr('big');
- const hero=character(heroOpts);hero.position.set(1.5,0,1.2);hero.rotation.y=-0.35;g.add(hero);
- hero.userData.setExpr('sad');
- // petak halaman kecil ditunjuk teman
- const petak=new THREE.Group();petak.position.set(3.4,0,2.6);
- petak.add(box(1.7,0.06,1.4,0xb08a5c,0,0.03,0));
- [[-0.8,-0.65],[0.8,-0.65],[-0.8,0.65],[0.8,0.65]].forEach(p=>petak.add(cyl(0.035,0.035,0.55,0x8a5a33,p[0],0.28,p[1],8)));
- const plang=textPlane('SEPETAK',1.5,0.42,'#fdf6e0','#8a4a1e',110);
- plang.position.set(0,0.95,0);petak.add(plang);petak.add(cyl(0.03,0.03,0.7,0x6b4a2a,0,0.55,0,8));
- petak.visible=false;g.add(petak);
- s.anim=(t)=>{
-  driftClouds(cl,t);
-  const bow=seg(t,1.5,2.1);
-  hero.userData.headG.rotation.x=lerp(0.06,0.54,bow);
-  hero.userData.torso.rotation.x=lerp(0,0.15,bow);
-  const laugh=seg(t,2.9,3.5);
-  [f1,f2].forEach((f,i)=>{
-   const ph=t*8.5+i*1.7,amp=0.2+0.8*laugh;
-   f.position.y=0.42+Math.abs(Math.sin(ph))*0.09*amp;
-   f.rotation.z=Math.sin(ph)*0.09*amp;
-   f.userData.legL.rotation.x=-1.15+Math.sin(ph)*0.25*amp;
-   f.userData.legR.rotation.x=-1.15-Math.sin(ph)*0.25*amp;
-   posePinggang(f,laugh);
-   f.userData.headG.rotation.x=lerp(0.05,-0.18,laugh)+Math.sin(ph)*0.1*laugh;
-   f.userData.headG.rotation.y=lerp(0,0.5,seg(t,1.3,1.9));
-  });
-  // menunjuk petak halaman
-  const point=seg(t,4.5,5.0);
-  petak.visible=t>4.4;
-  petak.scale.setScalar(Math.max(0.01,easeBack(seg(t,4.5,5.1))));
-  setArm(f2,1,lerp(0.85,1.55,point),lerp(-0.12,-0.5,point),lerp(-1.95,-0.15,point),-0.1);
-  hero.userData.headG.rotation.y=lerp(0.2,-0.55,point);
-  // belum punya usaha: kantong kosong + geleng
-  const pocket=seg(t,6.7,7.1);
-  setArm(hero,-1,lerp(-0.4,-0.9,pocket),lerp(0.1,0.6,pocket),lerp(0.3,0.9,pocket),-0.3);
-  setArm(hero,1,lerp(0.4,0.9,pocket),lerp(0.1,0.6,pocket),lerp(-0.3,-0.9,pocket),-0.3);
-  hero.userData.headG.rotation.z=Math.sin(t*7)*0.09*pocket;
-  hero.position.y=Math.abs(Math.sin(t*1.5))*0.012;
- };
-}
-// 2 rencana: pasang kolam + beli 1000 bibit (8.04-15.74, lt 0-7.7)
-{
- const s=newShot('#46a5e8','#d8f0fc',0xcfe8f7),g=s.g;
- const cl=lingkungan(g,-4.2);
- const kolam=kolamTerpal(1.9,1.05);kolam.position.set(-1.15,0,-0.6);g.add(kolam);
- const hero=character(heroOpts);hero.position.set(1.9,0,1.7);hero.rotation.y=-0.5;g.add(hero);
- hero.userData.setExpr('smile');
- const sell=penjual();sell.position.set(2.95,0,-0.9);sell.rotation.y=-0.7;g.add(sell);
- sell.userData.setExpr('smile');
- const bags=[kantongBibit(),kantongBibit(),kantongBibit()];
- bags.forEach((b,i)=>{b.position.set(2.25+i*0.68,0.45,0.35);g.add(b);});
- const bagHero=kantongBibit();bagHero.visible=false;g.add(bagHero);
+// ===== LELE V2 struktur baru (resep what-if: beat bervariasi, tiap kalimat gambar, shot size berganti) =====
+
+function gerobakAngkut(){const g=new THREE.Group();
+ g.add(texMesh(new THREE.BoxGeometry(2.5,0.28,1.45),plankTex('#9a683c'),0,0.92,0));
+ [-0.62,0.62].forEach(z=>{g.add(box(2.5,0.5,0.08,0x7d5527,0,1.28,z));});
+ [-1.2,1.2].forEach(x=>g.add(box(0.08,0.5,1.3,0x7d5527,x,1.28,0)));
+ [-1,1].forEach(s=>{const wg=new THREE.Group();wg.position.set(-0.65,0.58,0.82*s);
+  const tire=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.08,12,30),M(0x2b2b30,0.9));tire.castShadow=true;wg.add(tire);
+  for(let i=0;i<6;i++){const sp=cyl(0.022,0.022,0.9,0x8a5f33,0,0,0,8);sp.rotation.z=i*Math.PI/6;wg.add(sp);}
+  wg.add(sph(0.12,0x6b4a2a,0,0,0));g.add(wg);
+  const h=cyl(0.045,0.045,1.25,0x8a5a33,1.75,1.05,0.5*s,10);h.rotation.z=Math.PI/2-0.18;g.add(h);
+  const leg=cyl(0.05,0.05,0.85,0x6b4a2a,1.05,0.42,0.5*s,10);g.add(leg);});
+ return g;}
+function warungPecel(){const g=lapakV3('PECEL LELE','#fdf6e0');
+ const cover=sign('PECEL LELE',0,2.74,0.86,3.55,'#fdf6e0','#8a4a1e');g.add(cover);
+ for(let i=0;i<4;i++){const plate=cyl(0.3,0.22,0.07,0xf5f0e6,-1.15+i*0.75,1.36,0.55,18);g.add(plate);
+  const f=lele(0.48);f.position.set(-1.15+i*0.75,1.46,0.55);f.rotation.y=0.4;g.add(f);}
+ return g;}
+const senior=()=>character({shirt:0x53a05a,stripe:0xffd94d,pants:0x6b4a2a,skin:0x8a5a34});
+function rain(g,n=90){const grp=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xbfe6f7,transparent:true,opacity:0.75});
+ for(let i=0;i<n;i++){const d=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.55,5),mat);
+  d.position.set((rnd()-0.5)*13,2+rnd()*6,(rnd()-0.5)*7);d.rotation.z=0.18;d.userData={y:d.position.y,sp:5+rnd()*4};grp.add(d);}
+ g.add(grp);return grp;}
+function animRain(grp,t){grp.children.forEach(d=>{d.position.y=8-((8-d.userData.y+t*d.userData.sp)%7);});}
+function sign(txt,x,y,z,w=2.6,bg='#fdf6e0',fg='#8a4a1e'){const p=textPlane(txt,w,w*0.28,bg,fg,105);p.position.set(x,y,z);return p;}
+function walk(c,t,amp=1){poseWalk(c,t,5.6,amp);}
+// S1 cold open: hujan warung pecel, antrean, pasokan kosong
+{const s=newShot('#5a7fa8','#c8d8e8',0xb8c8d8),g=s.g;const cl=lingkungan(g,-5);
+ const lap=warungPecel();lap.position.set(-1.4,0,-2.8);lap.scale.setScalar(1.05);g.add(lap);
+ const owner=ibuPink();owner.position.set(-1.2,0,-1.2);g.add(owner);owner.userData.setExpr('sad');
+ const hero=character(heroOpts);hero.position.set(2.0,0,1.6);hero.rotation.y=-0.6;g.add(hero);
+ const q=[temanBiru(),temanHijau(),penjual()];q.forEach((c,i)=>{c.position.set(0.4+i*1.05,0,0.4+i*0.55);c.rotation.y=-0.4;c.userData.setExpr('sad');g.add(c);});
+ const tray=box(1.5,0.12,0.9,0xc0c8cc,-0.2,1.25,-0.9);g.add(tray);
+ const kosong=sign('IKAN KOSONG',-0.2,2.15,-0.8,2.2,'#fff0f0','#c22e2e');kosong.visible=false;g.add(kosong);
+ const rn=rain(g,110);const splash=percikan(18);splash.position.set(1.6,0.15,2.2);g.add(splash);
+ s.anim=t=>{driftClouds(cl,t);animRain(rn,t);animPercikan(splash,(t*1.4)%1);
+  hero.position.x=lerp(3.4,2.0,seg(t,0.2,1.5));walk(hero,t,1-seg(t,1.2,1.6));
+  setArm(hero,1,lerp(0.32,2.5,seg(t,1.4,1.9)),-0.4,-0.9,-0.2); // berteduh tangan di atas kepala
+  q.forEach((c,i)=>{c.position.y=Math.abs(Math.sin(t*3+i))*0.05;c.userData.headG.rotation.y=Math.sin(t*1.8+i)*0.25;});
+  const keluh=seg(t,4.4,5.0);owner.userData.headG.rotation.z=Math.sin(t*6)*0.1*keluh;
+  setArm(owner,-1,lerp(-0.32,-1.5,keluh),-0.8,0.3,-0.3);setArm(owner,1,lerp(0.32,1.5,keluh),-0.8,-0.3,-0.3);
+  tray.rotation.z=Math.sin(t*7)*0.06*keluh;kosong.visible=t>5.6;kosong.scale.setScalar(Math.max(.01,easeBack(seg(t,5.6,6.1))));
+  hero.userData.setExpr(t>5.6?'smile':'sad');hero.userData.headG.rotation.y=lerp(0,-0.6,seg(t,5.6,6.2));};
+ s.card=t=>t>0.15&&t<2.2?'<div class="big">WARUNG KEHABISAN</div><div class="sub">hujan deras, antrean panjang</div>':null;}
+// S2 halaman sepetak: ukur tanah, angkut terpal+rangka gerobak
+{const s=newShot('#46a5e8','#d8f0fc',0xcfe8f7),g=s.g;const cl=lingkungan(g,-4.4);
+ const hero=character(heroOpts);hero.position.set(-1.8,0,1.4);g.add(hero);hero.userData.setExpr('smile');
+ const petak=box(3.4,0.07,2.6,0xb08a5c,0.6,0.04,0.4);g.add(petak);
+ const tape=box(3.2,0.05,0.12,0xf2b134,0.6,0.16,1.55);tape.visible=false;g.add(tape);
+ const ger=gerobakAngkut();ger.position.set(3.6,0,1.8);ger.rotation.y=-0.5;g.add(ger);
+ const roll=cyl(0.34,0.34,1.7,0x1f6fb8,3.6,1.15,1.8,18);roll.rotation.z=Math.PI/2;roll.rotation.y=-0.5;g.add(roll);
+ const poles=[];for(let i=0;i<5;i++){const p=cyl(0.035,0.035,2.0,0x8a8f96,3.15+i*0.22,1.35,2.25,8);p.rotation.z=Math.PI/2.3;g.add(p);poles.push(p);}
+ s.anim=t=>{driftClouds(cl,t);
+  const ukur=seg(t,2.4,3.4);tape.visible=t>2.3;tape.scale.x=Math.max(.02,ukur);
+  hero.position.x=lerp(-1.8,0.2,seg(t,1.8,3.2));hero.userData.torso.rotation.x=0.42*seg(t,2.4,3.0)*(1-seg(t,3.8,4.3));
+  setArm(hero,1,lerp(.32,1.35,ukur),-0.9,-0.2,-0.2);
+  const angkut=seg(t,4.6,7.2);ger.position.x=lerp(3.6,1.7,angkut);roll.position.x=ger.position.x;poles.forEach((p,i)=>p.position.x=ger.position.x-0.45+i*0.22);
+  hero.position.x=lerp(0.2,2.95,seg(t,4.2,4.8))-angkut*1.9;hero.position.z=lerp(1.4,2.5,seg(t,4.2,4.8));hero.rotation.y=lerp(0,-1.35,seg(t,4.2,4.8));
+  walk(hero,t,seg(t,4.6,5.0)*(1-seg(t,6.9,7.3)));
+  setArm(hero,-1,-1.15,-0.7,0.25,-0.2);setArm(hero,1,1.15,-0.7,-0.25,-0.2);};
+ s.card=t=>t>2.2&&t<4.2?'<div class="big">HALAMAN SEPETAK</div><div class="sub">diukur, bukan dikeluhkan</div>':null;}
+// S3 rakit kolam, isi air, pompa, pasar bibit
+{const s=newShot('#4aa8e8','#dcf2fc',0xcfe8f7),g=s.g;const cl=lingkungan(g,-4.6);
+ const kolam=kolamTerpal(1.85,1.05);kolam.position.set(-1.5,0,-0.5);g.add(kolam);
+ const hero=character(heroOpts);hero.position.set(1.2,0,1.5);hero.rotation.y=-0.6;g.add(hero);hero.userData.setExpr('smile');
+ const pump=box(0.55,0.42,0.55,0x333f4a,0.65,0.25,0.75);g.add(pump);
+ const hose=cyl(0.045,0.045,1.7,0x222222,-0.1,0.75,0.25,8);hose.rotation.z=1.15;g.add(hose);
+ const bubbles=percikan(18,0xe8fbff);bubbles.position.set(-1.5,0.95,-0.5);g.add(bubbles);
+ const sell=penjual();sell.position.set(2.55,0,-1.1);sell.rotation.y=-0.7;g.add(sell);
+ const bags=[kantongBibit(),kantongBibit(),kantongBibit()];bags.forEach((b,i)=>{b.position.set(1.75+i*0.6,0.5,0.15);g.add(b);});
+ const bagHero=kantongBibit();bagHero.visible=false;g.add(bagHero);const uang=moneyBill();uang.visible=false;g.add(uang);
+ const pasar=sign('PASAR BIBIT',2.7,2.5,-1.7,2.5,'#e8f7e8','#1e6b2e');pasar.visible=false;g.add(pasar);
+ s.anim=t=>{driftClouds(cl,t);
+  const rakit=seg(t,0.2,1.6);kolam.scale.set(.45+.55*rakit,Math.max(.06,rakit),.45+.55*rakit);kolam.rotation.y=(1-rakit)*1.2;
+  setArm(hero,-1,-1.25,-0.8,0.3,-0.25);setArm(hero,1,1.25,-0.8,-0.3,-0.25);
+  const isi=seg(t,1.6,2.5);kolam.userData.water.position.y=lerp(0.25,0.91,isi);kolam.userData.waterMat.color.setHex(0x7fc4e8);
+  const pompa=seg(t,2.6,3.3);pump.position.y=0.25+Math.abs(Math.sin(t*18))*0.025*pompa;animPercikan(bubbles,pompa>0?(t*1.8)%1:0);
+  const pasarK=seg(t,3.8,4.5);pasar.visible=t>3.8;hero.position.x=lerp(1.2,2.15,pasarK);hero.position.z=lerp(1.5,1.0,pasarK);hero.rotation.y=lerp(-0.6,0.5,pasarK);walk(hero,t,pasarK*(1-pasarK)*4);
+  const pilih=seg(t,5.6,6.1);setArm(hero,1,lerp(.32,1.55,pilih),-0.55,-0.12,-0.1);bags[1].position.y=0.5+Math.abs(Math.sin(t*5))*0.1*pilih;
+  const bayar=seg(t,6.15,6.65);uang.visible=bayar>0.02&&bayar<0.98;uang.position.set(lerp(2.55,3.0,bayar),1.65+Math.sin(bayar*Math.PI)*.3,lerp(.6,-.5,bayar));uang.rotation.set(.4,t*3,.2);
+  const pulang=seg(t,6.7,7.45);bagHero.visible=pulang>0.02;bags[1].visible=pulang<0.05;
+  bagHero.position.set(lerp(2.85,2.45,pulang),lerp(.5,1.9,Math.sin(pulang*Math.PI*.6)),lerp(.15,.85,pulang));
+  hero.position.x=lerp(2.15,1.55,pulang);walk(hero,t,seg(t,6.8,7.0));hero.userData.setExpr(pulang>.4?'big':'smile');};
+ s.card=t=>t>4.9&&t<7.3?'<div class="big">1.000 ANAK LELE</div><div class="sub">dipilih, dibayar, dibawa pulang</div>':null;}
+// S4 tebar, coklat berbusa, subuh pakan, catat buku
+{const s=newShot('#f2a65a','#ffe3c0',0xf7dfc2),g=s.g;const cl=lingkungan(g,-4.6);
+ const kolam=kolamTerpal(1.95,1.1);kolam.position.set(-0.6,0,-0.5);g.add(kolam);
+ const ikan=new THREE.Group();ikan.position.copy(kolam.position);g.add(ikan);
+ const hero=character(heroOpts);hero.position.set(2.0,0,1.5);hero.rotation.y=-0.7;g.add(hero);hero.userData.setExpr('smile');
+ const bag=kantongBibit();bag.position.set(1.35,1.85,0.9);g.add(bag);
+ const ember=emberPakan();ember.position.set(2.85,0.36,2.2);g.add(ember);
+ const buku=box(0.55,0.07,0.42,0xfdf6e0,1.65,1.45,1.75);buku.rotation.set(-0.5,0.3,0.1);buku.visible=false;g.add(buku);
+ const pensil=cyl(0.025,0.025,0.42,0xf2b134,1.9,1.55,1.8,8);pensil.rotation.z=1.1;pensil.visible=false;g.add(pensil);
+ const splash=percikan(16);splash.position.set(0.45,1.05,0.5);g.add(splash);
+ const sunBall=sph(0.55,0xffdf7a,-6.5,3.4,-9);sunBall.material=new THREE.MeshStandardMaterial({color:0xffdf7a,emissive:0xffc94d,emissiveIntensity:1.1});g.add(sunBall);
+ s.anim=t=>{driftClouds(cl,t);
+  const tebar=seg(t,0.25,1.5);bag.rotation.z=lerp(.08,1.85,tebar);bag.position.set(lerp(1.35,.8,tebar),lerp(1.85,1.5,tebar),lerp(.9,.7,tebar));bag.visible=t<2.0;
+  setArm(hero,1,lerp(.32,1.95,tebar),-0.45,-0.35,-0.25);setArm(hero,-1,lerp(-.32,-1.55,tebar),-0.45,0.4,-0.25);
+  animPercikan(splash,seg(t,0.95,1.65));ikanBerenang(ikan,kolam,t,8,0.52,0x3c4650);
+  ikan.children.forEach((f,i)=>f.visible=i<(t<0.8?0:t<1.6?4:8));
+  const coklat=seg(t,1.5,2.7);kolam.userData.waterMat.color.setHex(0x3f7d5a).lerp(new THREE.Color(0x7a5a30),coklat);
+  kolam.userData.foam.visible=coklat>0.25;kolam.userData.foam.scale.setScalar(.4+.6*coklat);
+  const subuh=seg(t,3.2,4.2);sunBall.position.y=lerp(3.4,6.4,subuh);sunBall.position.x=lerp(-6.5,-4.4,subuh);
+  const tabur=seg(t,4.3,5.6);hero.userData.armR.rotation.x=-0.75-Math.sin(t*7.5)*0.5*tabur;setArm(hero,1,lerp(.5,1.75,tabur),-0.75,-0.25,-0.2);
+  const catat=seg(t,5.7,6.3);buku.visible=t>5.6;pensil.visible=t>5.6;
+  setArm(hero,-1,lerp(-.32,-1.05,catat),-0.85,0.65,-0.3);setArm(hero,1,lerp(1.75,0.95,catat),-0.95,-0.75,-0.35);
+  pensil.position.x=1.9+Math.sin(t*10)*0.07*catat;hero.userData.headG.rotation.x=lerp(0,0.38,catat);};
+ s.card=t=>t>1.8&&t<3.2?'<div class="big">AIR COKLAT BERBUSA</div><div class="sub">bioflok mulai bekerja</div>':null;}
+// S5 malam hujan meluap pompa mati tetangga pagar begadang
+{const s=newShot('#24344d','#5a6f8f',0x44566e),g=s.g;const cl=lingkungan(g,-4.6);
+ const kolam=kolamTerpal(1.95,1.15);kolam.position.set(-0.6,0,-0.5);g.add(kolam);kolam.userData.foam.visible=true;
+ const ikan=new THREE.Group();ikan.position.copy(kolam.position);g.add(ikan);
+ const hero=character(heroOpts);hero.position.set(1.9,0,1.5);hero.rotation.y=-0.7;g.add(hero);hero.userData.setExpr('sad');
+ const pump=box(0.55,0.42,0.55,0x333f4a,0.75,0.25,0.8);g.add(pump);
+ const lamp=sph(0.14,0xffdf7a,2.7,2.5,0.6);lamp.material=new THREE.MeshStandardMaterial({color:0xffdf7a,emissive:0xffc94d,emissiveIntensity:1.4});g.add(lamp);
+ g.add(cyl(0.04,0.04,2.5,0x6b4a2a,2.7,1.25,0.6,8));
+ const ibu=ibuPink();ibu.position.set(-2.55,0,1.7);ibu.rotation.y=0.7;g.add(ibu);ibu.userData.setExpr('sad');
+ fence(g,-4.4,-2.2,0.7);
+ const ember=bucket(0x2e7fc2);ember.position.set(1.35,1.15,0.9);g.add(ember);
+ const rn=rain(g,130);const splash=percikan(22);splash.position.set(-0.6,1.2,-0.5);g.add(splash);
+ s.anim=t=>{driftClouds(cl,t);animRain(rn,t);
+  const luap=seg(t,0.7,1.8);kolam.userData.water.position.y=lerp(.95,1.13,luap);animPercikan(splash,(t*1.6)%1);
+  const mati=seg(t,1.9,2.3);lamp.material.emissiveIntensity=lerp(1.4,0.03,mati);pump.rotation.z=Math.sin(t*20)*0.03*(1-mati);
+  ikanBerenang(ikan,kolam,t,8,0.55,0x3c4650);ikan.children.forEach(f=>{f.position.y+=0.14+Math.abs(Math.sin(t*5+f.userData.ph))*0.08;f.rotation.z+=0.5;});
+  const ketuk=seg(t,4.2,4.8);ibu.position.x=lerp(-4.2,-2.55,ketuk);
+  ibu.userData.armR.rotation.x=-0.9+Math.sin(t*12)*0.45*ketuk;setArm(ibu,1,lerp(.32,1.25,ketuk),-0.9,-0.3,-0.2);
+  setArm(ibu,-1,lerp(-.32,-1.5,ketuk),-1.1,0.9,-0.15); // tutup hidung
+  const begadang=seg(t,6.2,8.2);hero.position.x=lerp(1.9,1.35,begadang);
+  ember.rotation.z=Math.sin(t*4.2)*0.85*begadang;ember.position.y=1.15+Math.sin(t*4.2)*0.18*begadang;
+  setArm(hero,1,1.65,-0.7,-0.35,-0.25);setArm(hero,-1,-1.35,-0.7,0.45,-0.25);
+  hero.userData.torso.rotation.x=0.22*begadang+Math.sin(t*4.2)*0.08*begadang;};
+ s.card=t=>t>1.7&&t<3.4?'<div class="big">POMPA MATI!</div><div class="sub">kolam meluap tengah malam</div>':null;}
+// S6 belajar senior kurangi pakan cek air buang endapan ikan lincah besar
+{const s=newShot('#46a5e8','#d8f0fc',0xcfe8f7),g=s.g;const cl=lingkungan(g,-4.6);
+ const kolam=kolamTerpal(1.9,1.1);kolam.position.set(-0.8,0,-0.6);g.add(kolam);kolam.userData.foam.visible=true;
+ const ikan=new THREE.Group();ikan.position.copy(kolam.position);g.add(ikan);
+ const hero=character(heroOpts);hero.position.set(1.55,0,1.45);hero.rotation.y=-0.55;g.add(hero);
+ const sen=senior();sen.position.set(2.25,0,0.45);sen.rotation.y=-0.85;g.add(sen);sen.userData.setExpr('smile');
+ const ember=emberPakan();ember.position.set(2.25,0.36,2.15);g.add(ember);
+ const strip=box(0.09,0.75,0.03,0xfdf6e0,0.55,1.25,0.75);strip.visible=false;g.add(strip);
+ const stripCol=box(0.1,0.22,0.035,0x53a05a,0.55,1.05,0.76);stripCol.visible=false;g.add(stripCol);
+ const serok=jaringPanen();serok.position.set(0.9,1.25,0.65);serok.rotation.z=0.7;serok.visible=false;g.add(serok);
+ s.anim=t=>{driftClouds(cl,t);
+  const belajar=seg(t,0.3,1.4);sen.userData.headG.rotation.x=Math.sin(t*3)*0.12*belajar;
+  setArm(sen,1,lerp(.32,1.45,belajar),-0.65,-0.25,-0.2);hero.userData.headG.rotation.y=lerp(0,0.55,belajar);hero.userData.headG.rotation.x=Math.sin(t*4)*0.1*belajar;
+  const kurangi=seg(t,2.0,2.8);ember.scale.setScalar(1-0.25*kurangi);setArm(hero,1,lerp(.32,1.15,kurangi),-0.8,-0.45,-0.25);
+  const cek=seg(t,3.1,4.0);strip.visible=t>3.05;stripCol.visible=t>3.45;strip.position.y=lerp(1.55,1.05,cek);
+  setArm(hero,1,lerp(1.15,1.75,cek),-0.55,-0.2,-0.2);
+  const buang=seg(t,4.2,5.2);serok.visible=t>4.15;serok.rotation.z=lerp(0.7,-0.75,buang);serok.position.y=1.25+Math.sin(buang*Math.PI)*0.35;
+  kolam.userData.waterMat.color.setHex(0x7a5a30).lerp(new THREE.Color(0x4a7d4a),buang);
+  const lincah=seg(t,5.3,7.6);ikanBerenang(ikan,kolam,t*(0.7+lincah*0.9),8,lerp(0.5,0.78,lincah),0x3c4650);
+  ikan.children.forEach(f=>f.scale.setScalar(0.75+0.45*lincah));
+  hero.userData.setExpr(lincah>0.5?'big':'smile');sen.userData.setExpr('big');};
+ s.card=t=>t>5.6&&t<7.8?'<div class="big">IKAN LINCah LAGI</div><div class="sub">air sehat, ikan membesar</div>'.replace('LINCah','LINCAH'):null;}
+// S7 panen subuh jaring antar warung timbang bayar
+{const s=newShot('#f7b267','#ffe8c8',0xf7dfc2),g=s.g;const cl=lingkungan(g,-4.8);
+ const kolam=kolamTerpal(1.75,1.05);kolam.position.set(-2.15,0,-0.8);g.add(kolam);kolam.userData.foam.visible=true;
+ const hero=character(heroOpts);hero.position.set(-0.35,0,1.25);hero.rotation.y=-0.65;g.add(hero);hero.userData.setExpr('big');
+ const jaring=jaringPanen();jaring.position.set(-1.55,1.35,0.15);g.add(jaring);
+ const ikanJ=new THREE.Group();jaring.add(ikanJ);for(let i=0;i<6;i++){const f=lele(0.62);f.position.set((rnd()-.5)*.7,-0.35-rnd()*.25,(rnd()-.5)*.7);f.rotation.set(rnd(),rnd()*3,rnd());ikanJ.add(f);}
+ const ger=gerobakAngkut();ger.position.set(0.9,0,1.9);ger.rotation.y=-0.45;g.add(ger);
+ const sacks=[karungIkan(),karungIkan()];sacks.forEach((k,i)=>{k.position.set(0.65+i*0.62,0.75,1.85);g.add(k);});
+ const lap=warungPecel();lap.position.set(3.35,0,-2.5);lap.scale.setScalar(0.92);g.add(lap);
+ const owner=ibuPink();owner.position.set(2.75,0,-0.75);owner.rotation.y=-0.6;g.add(owner);owner.userData.setExpr('big');
+ const timb=timbangan();timb.position.set(1.85,0,0.35);g.add(timb);
  const uang=moneyBill();uang.visible=false;g.add(uang);
- const lampu=new THREE.Group();
- lampu.add(sph(0.3,0xfff3b0,0,0,0));
- lampu.children[0].material=new THREE.MeshStandardMaterial({color:0xfff3b0,emissive:0xffdf7a,emissiveIntensity:0.9,roughness:0.3});
- lampu.add(cyl(0.09,0.12,0.18,0x8a8f96,0,-0.36,0,12));
- lampu.position.set(1.9,3.6,1.7);lampu.visible=false;g.add(lampu);
- const label=textPlane('BIOFLOK',1.9,0.52,'#1e4d3a','#ffffff',120,'#ffffff');
- label.position.set(-1.15,1.75,0.95);label.visible=false;g.add(label);
- s.anim=(t)=>{
-  driftClouds(cl,t);
-  // punya rencana: lampu ide
-  const idea=seg(t,0.55,0.95)*(1-seg(t,1.7,2.1));
-  lampu.visible=idea>0.02;lampu.scale.setScalar(Math.max(0.01,easeBack(seg(t,0.55,1.0))));
-  hero.userData.headG.rotation.x=lerp(0,-0.28,idea);
-  setArm(hero,1,lerp(0.32,2.35,idea),-0.2,lerp(-0.32,-0.4,idea),-0.2);
-  // memasang kolam: terpal naik + label
-  const pasang=seg(t,1.85,3.3);
-  kolam.scale.set(0.55+0.45*pasang,Math.max(0.06,pasang),0.55+0.45*pasang);
-  kolam.rotation.y=(1-pasang)*0.7;
-  hero.position.x=lerp(1.9,1.55,pasang);
-  setArm(hero,-1,lerp(-0.32,-1.15,pasang),-0.85,0.25,-0.25);
-  label.visible=t>3.15;label.scale.setScalar(Math.max(0.01,easeBack(seg(t,3.15,3.6))));
-  // membeli: memilih -> membayar -> menerima
-  const pilih=seg(t,4.9,5.35);
-  hero.rotation.y=lerp(-0.5,0.55,pilih);
-  hero.position.x=lerp(1.55,2.15,pilih);hero.position.z=lerp(1.7,1.15,pilih);
-  setArm(hero,1,lerp(0.32,1.5,pilih),-0.55,lerp(-0.32,-0.12,pilih),-0.1);
-  hero.userData.headG.rotation.y=Math.sin(t*2.2)*0.22*pilih*(1-seg(t,5.5,5.9));
-  bags.forEach((b,i)=>{b.position.y=0.45+(i===1?Math.abs(Math.sin(t*5))*0.09*pilih:0);
-   b.userData.fish.forEach((f,j)=>{f.rotation.y+=0;f.position.y=-0.25+((j*37)%10)/22+Math.sin(t*4+j)*0.03;});});
-  const bayar=seg(t,5.55,6.15);
-  uang.visible=bayar>0.02&&bayar<0.98;
-  uang.position.set(lerp(2.5,2.9,bayar),1.65+Math.sin(bayar*Math.PI)*0.35,lerp(0.85,-0.35,bayar));
-  uang.rotation.set(0.4,t*3,0.2);
-  setArm(sell,-1,lerp(-0.32,-1.25,bayar),-0.7,lerp(0.32,0.2),-0.2);
-  sell.userData.headG.rotation.x=Math.sin(Math.min(1,bayar)*Math.PI)*0.3;
-  const terima=seg(t,6.2,6.95);
-  bagHero.visible=terima>0.02;
-  bags[1].visible=terima<0.05;
-  bagHero.position.set(lerp(2.93,2.55,terima),lerp(0.45,1.95,Math.sin(terima*Math.PI*0.62)),lerp(0.35,0.95,terima));
-  bagHero.rotation.z=Math.sin(t*3.2)*0.1*terima;
-  setArm(hero,1,lerp(1.5,2.2,terima),-0.35,lerp(-0.12,-0.55,terima),-0.3);
-  setArm(hero,-1,lerp(-1.15,-1.9,terima),-0.35,lerp(0.25,0.55,terima),-0.3);
-  hero.position.y=Math.abs(Math.sin(terima*Math.PI))*0.16;
-  hero.userData.setExpr(terima>0.4?'big':'smile');
- };
- s.card=(t)=>t>5.25&&t<7.55?'<div class="big">1.000 BIBIT LELE</div><div class="sub">kolam terpal bioflok</div>':null;
-}
-// 3 tebar, air coklat berbusa, tetangga bau, pakan fermentasi (15.74-24.16, lt 0-8.42)
-{
- const s=newShot('#4aa8e8','#dcf2fc',0xcfe8f7),g=s.g;
- const cl=lingkungan(g,-4.6);
- const kolam=kolamTerpal(1.95,1.1);kolam.position.set(-0.55,0,-0.5);g.add(kolam);
- const ikan=new THREE.Group();ikan.position.copy(kolam.position);g.add(ikan);
- const hero=character(heroOpts);hero.position.set(2.15,0,1.55);hero.rotation.y=-0.75;g.add(hero);
- hero.userData.setExpr('smile');
- const bag=kantongBibit();bag.position.set(1.5,1.85,0.95);g.add(bag);
- const ibu=ibuPink();ibu.position.set(-2.95,0,1.5);ibu.rotation.y=0.65;g.add(ibu);
- ibu.userData.setExpr('sad');
- const ember=emberPakan();ember.position.set(2.95,0.36,2.35);g.add(ember);
- const splash=percikan(16);splash.position.set(0.55,1.05,0.55);g.add(splash);
- const pellets=new THREE.Group();g.add(pellets);
- const pelletMesh=[];
- for(let i=0;i<22;i++){const p=sph(0.05,0x8a5a33,0,0,0);p.castShadow=false;
-  p.userData={a:rnd()*Math.PI*2,r:0.4+rnd()*1.5,ph:rnd()};pellets.add(p);pelletMesh.push(p);}
- const matahari=sph(0.55,0xffdf7a,-6.5,4.2,-9);
- matahari.material=new THREE.MeshStandardMaterial({color:0xffdf7a,emissive:0xffc94d,emissiveIntensity:1.1});
- g.add(matahari);
- s.anim=(t)=>{
-  driftClouds(cl,t);
-  // tebar perlahan: kantong dimiringkan, ikan kecil meluncur
-  const tebar=seg(t,0.35,1.65);
-  bag.rotation.z=lerp(0.08,1.85,tebar);
-  bag.position.set(lerp(1.5,0.9,tebar),lerp(1.85,1.55,tebar),lerp(0.95,0.75,tebar));
-  bag.visible=t<2.15;
-  setArm(hero,1,lerp(0.32,1.95,tebar),-0.45,lerp(-0.32,-0.35,tebar),-0.25);
-  setArm(hero,-1,lerp(-0.32,-1.55,tebar),-0.45,lerp(0.32,0.4,tebar),-0.25);
-  hero.userData.headG.rotation.x=lerp(0,0.34,tebar);
-  animPercikan(splash,seg(t,1.05,1.75));
-  const nIkan=t<0.9?0:(t<1.7?4:8);
-  ikanBerenang(ikan,kolam,t,8,0.52,0x3c4650);
-  ikan.children.forEach((f,i)=>f.visible=i<nIkan);
-  // air berubah coklat berbusa
-  const coklat=seg(t,1.95,3.15);
-  kolam.userData.waterMat.color.setHex(0x3f7d5a).lerp(new THREE.Color(0x7a5a30),coklat);
-  kolam.userData.foam.visible=coklat>0.25;
-  kolam.userData.foam.scale.setScalar(0.4+0.6*coklat);
-  kolam.userData.foam.position.y=Math.sin(t*2.4)*0.018;
-  // tetangga mengeluh bau: tutup hidung + kipas tangan
-  const bau=seg(t,3.7,4.25)*(1-seg(t,5.6,6.1));
-  ibu.position.x=lerp(-4.4,-2.95,seg(t,3.45,4.05));
-  setArm(ibu,1,lerp(0.32,1.65,bau),lerp(-0.1,-1.25,bau),lerp(-0.32,-2.15,bau),-0.15);
-  setArm(ibu,-1,lerp(-0.32,-1.35,bau),-0.3,lerp(0.32,0.75,bau),-0.2);
-  ibu.userData.armL.rotation.x=-0.3+Math.sin(t*11)*0.55*bau;
-  ibu.userData.headG.rotation.z=Math.sin(t*5.5)*0.13*bau;
-  ibu.userData.headG.rotation.y=lerp(0,-0.55,bau);
-  // pakan fermentasi setiap pagi: matahari naik, tabur pelet
-  const pagi=seg(t,6.15,7.1);
-  matahari.position.y=lerp(4.2,6.6,pagi);matahari.position.x=lerp(-6.5,-4.6,pagi);
-  hero.rotation.y=lerp(-0.75,-0.45,pagi);
-  const tabur=Math.max(0,Math.sin(Math.min(1,seg(t,6.55,8.25))*Math.PI*2.2));
-  setArm(hero,1,lerp(0.5,1.75,pagi),-0.75,lerp(-0.3,-0.25),-0.2);
-  hero.userData.armR.rotation.x=-0.75-Math.sin(t*7.5)*0.5*pagi;
-  hero.userData.elbowR.rotation.x=-0.25-Math.max(0,Math.sin(t*7.5+0.8))*0.65*pagi;
-  pelletMesh.forEach(p=>{const u=p.userData;
-   const k=((t*0.85+u.ph)%1);
-   p.visible=pagi>0.25;
-   p.position.set(1.35+Math.cos(u.a)*u.r*k,1.95-Math.pow(k,1.6)*0.95,0.9+Math.sin(u.a)*u.r*k*0.7);});
-  ikan.children.forEach(f=>{if(f.visible)f.position.y+=Math.sin(t*7+f.userData.ph)*0.035*pagi;});
- };
- s.card=(t)=>t>2.25&&t<3.7?'<div class="big">AIR COKLAT BERBUSA</div><div class="sub">tanda bioflok bekerja</div>':null;
-}
-// 4 panen pertama rugi (24.16-33.92, lt 0-9.76)
-{
- const s=newShot('#5aa0d8','#e2f0f8',0xd4e4ee),g=s.g;
- const cl=lingkungan(g,-4.6);
- const kolam=kolamTerpal(1.95,1.1);kolam.position.set(-0.85,0,-0.7);g.add(kolam);
- kolam.userData.waterMat.color.setHex(0x7a5a30);kolam.userData.foam.visible=true;
- const ikanMati=new THREE.Group();ikanMati.position.copy(kolam.position);g.add(ikanMati);
- const ikanHidup=new THREE.Group();ikanHidup.position.copy(kolam.position);g.add(ikanHidup);
- const hero=character(heroOpts);hero.position.set(2.05,0,1.65);hero.rotation.y=-0.7;g.add(hero);
- hero.userData.setExpr('sad');
- const jaring=jaringPanen();jaring.position.set(0.9,1.35,0.9);g.add(jaring);
- const karung=karungIkan();karung.position.set(3.0,0,0.3);karung.scale.setScalar(0.8);g.add(karung);
- const label=textPlane('3 BULAN',1.9,0.58,'#fdf6e0','#8a4a1e',130);
- label.position.set(-0.85,2.5,0.9);g.add(label);
- const uang=moneyBill();uang.visible=false;g.add(uang);
- s.anim=(t)=>{
-  driftClouds(cl,t);
-  label.scale.setScalar(Math.max(0.01,easeBack(seg(t,0.05,0.55)))*(1-seg(t,2.1,2.6)*0.999));
-  label.visible=t<2.65;
-  hero.userData.headG.rotation.y=Math.sin(t*1.8)*0.18*(1-seg(t,2.5,3.0));
-  // panen: jaring diangkat
-  const panen=seg(t,2.15,3.35);
-  jaring.position.set(lerp(0.9,0.35,panen),lerp(1.35,1.95,Math.sin(panen*Math.PI*0.72)),lerp(0.9,0.55,panen));
-  jaring.rotation.z=Math.sin(t*3.4)*0.13*panen;
-  setArm(hero,1,lerp(0.32,1.7,panen),-0.8,lerp(-0.32,-0.3,panen),-0.25);
-  setArm(hero,-1,lerp(-0.32,-1.25,panen),-0.7,lerp(0.32,0.45,panen),-0.3);
-  hero.userData.torso.rotation.x=lerp(0,0.2,panen)*(1-seg(t,4.2,4.8));
-  // banyak lele mati mengambang perut ke atas
-  const mati=seg(t,3.35,4.35);
-  ikanBerenang(ikanMati,kolam,t,7,0.72,0x8a9296,true);
-  ikanMati.children.forEach((f,i)=>f.visible=i<Math.round(mati*7));
-  ikanBerenang(ikanHidup,kolam,t,3,0.66);
-  hero.userData.headG.rotation.x=lerp(0.1,0.5,mati);
-  hero.userData.setExpr(mati>0.4?'sad':'flat');
-  // hasil 3 juta: uang kecil diterima
-  const hasil=seg(t,5.55,6.35);
-  uang.visible=hasil>0.02&&hasil<0.98;
-  uang.position.set(lerp(3.0,2.45,hasil),1.35+Math.sin(hasil*Math.PI)*0.3,lerp(0.55,1.15,hasil));
-  uang.rotation.set(0.3,t*2.6,0.15);
-  karung.scale.setScalar(0.8*(0.75+0.25*seg(t,4.6,5.4)));
-  // rugi: kantong dibalik kosong, menunduk
-  const rugi=seg(t,8.75,9.25);
-  setArm(hero,-1,lerp(-0.5,-1.0,rugi),lerp(0.1,0.65,rugi),lerp(0.3,0.95,rugi),-0.3);
-  setArm(hero,1,lerp(0.5,1.0,rugi),lerp(0.1,0.65,rugi),lerp(-0.3,-0.95,rugi),-0.3);
-  hero.userData.headG.rotation.x=lerp(0.42,0.6,rugi);
-  hero.userData.headG.rotation.z=Math.sin(t*6.5)*0.08*rugi;
-  hero.position.y=-Math.sin(Math.min(1,rugi)*Math.PI)*0.05;
- };
- s.card=(t)=>{
-  if(t>5.65&&t<7.15)return '<div class="big">HASIL Rp3 JUTA</div><div class="sub">panen pertama</div>';
-  if(t>7.3&&t<8.65)return '<div class="big">MODAL Rp5 JUTA</div><div class="sub">terpal + bibit + pakan</div>';
-  if(t>8.75)return '<div class="big red">RUGI Rp2 JUTA</div><div class="sub">banyak lele mati</div>';
-  return null;};
-}
-// 5 tidak menyerah: cek air, kurangi padat, buang sisa pakan (33.92-41.46, lt 0-7.54)
-{
- const s=newShot('#46a5e8','#d8f0fc',0xcfe8f7),g=s.g;
- const cl=lingkungan(g,-4.6);
- const kolam=kolamTerpal(1.95,1.1);kolam.position.set(-0.75,0,-0.6);g.add(kolam);
- const ikan=new THREE.Group();ikan.position.copy(kolam.position);g.add(ikan);
- const hero=character(heroOpts);hero.position.set(2.1,0,1.6);hero.rotation.y=-0.7;g.add(hero);
- hero.userData.setExpr('smile');
- const strip=box(0.14,0.85,0.03,0xf5f0e6,0,0,0);
- const stripTip=box(0.15,0.3,0.04,0x7ac74f,0,-0.28,0);
- const stripG=new THREE.Group();stripG.add(strip);stripG.add(stripTip);
- stripG.position.set(0.95,1.9,0.85);g.add(stripG);
- const jaring=jaringPanen();jaring.position.set(0.7,1.5,0.8);jaring.visible=false;g.add(jaring);
- const ember=bucket(0x2e7fc2);ember.position.set(3.05,0.36,0.7);g.add(ember);
- const ikanEmber=new THREE.Group();ikanEmber.position.set(3.05,0.72,0.7);g.add(ikanEmber);
- const serok=jaringPanen();serok.scale.setScalar(0.62);serok.position.set(0.9,1.3,1.0);serok.visible=false;g.add(serok);
- const label=textPlane('CEK AIR',1.7,0.52,'#1e4d3a','#ffffff',130,'#ffffff');
- label.position.set(-0.75,2.6,0.8);label.visible=false;g.add(label);
- s.anim=(t)=>{
-  driftClouds(cl,t);
-  // tidak menyerah: angkat kepala, kepal tangan
-  const semangat=seg(t,0.35,0.95);
-  hero.userData.headG.rotation.x=lerp(0.45,-0.12,semangat);
-  setArm(hero,1,lerp(0.4,2.45,semangat),-0.25,lerp(-0.3,-1.15,semangat),-0.2);
-  hero.position.y=Math.abs(Math.sin(semangat*Math.PI))*0.14;
-  hero.userData.setExpr(semangat>0.4?'big':'sad');
-  // memeriksa air: strip dicelup, diangkat, dibaca
-  const cek=seg(t,1.55,3.15);
-  label.visible=t>1.75&&t<3.5;
-  label.scale.setScalar(Math.max(0.01,easeBack(seg(t,1.75,2.15))));
-  stripG.visible=t>1.4&&t<3.6;
-  const celup=Math.sin(Math.min(1,cek)*Math.PI);
-  stripG.position.set(lerp(1.5,0.75,cek),lerp(2.15,1.25,celup)+ (cek>0.75?0.55:0),lerp(1.1,0.75,cek));
-  stripG.rotation.z=Math.sin(t*2.6)*0.12;
-  stripTip.material=M(cek>0.55?0x7ac74f:0xd8b13c,0.7);
-  setArm(hero,1,lerp(2.45,1.65,seg(t,1.4,1.9)),-0.85,-0.3,-0.25);
-  hero.userData.headG.rotation.x=lerp(-0.12,0.38,celup);
-  // mengurangi padat tebar: serok sebagian ikan ke ember
-  const kurangi=seg(t,3.15,4.55);
-  jaring.visible=t>3.0&&t<4.85;
-  jaring.position.set(lerp(0.5,2.55,kurangi),1.25+Math.sin(kurangi*Math.PI)*0.85,lerp(0.7,0.75,kurangi));
-  jaring.rotation.z=Math.sin(t*4.2)*0.16;
-  setArm(hero,-1,lerp(-0.32,-1.45,kurangi),-0.8,lerp(0.32,0.4),-0.3);
-  const nIkan=t<4.3?9:6;
-  ikanBerenang(ikan,kolam,t,9,0.68);
-  ikan.children.forEach((f,i)=>f.visible=i<nIkan);
-  ikanBerenang(ikanEmber,{userData:{h:0.35}},t,3,0.5);
-  ikanEmber.children.forEach(f=>f.visible=t>4.25);
-  // membuang sisa pakan: serok kotoran, buang ke samping
-  const buang=seg(t,4.85,6.15);
-  serok.visible=t>4.7;
-  serok.position.set(lerp(0.4,2.85,buang),1.2+Math.sin(buang*Math.PI)*0.75,lerp(0.9,1.9,buang));
-  serok.rotation.z=lerp(0,1.9,seg(t,5.75,6.15));
-  setArm(hero,1,lerp(1.65,1.85,buang),-0.8,-0.3,-0.25);
-  // kolam sehat lagi: air jernih kehijauan, busa sehat, ikan lincah
-  const sehat=seg(t,6.05,7.25);
-  kolam.userData.waterMat.color.setHex(0x7a5a30).lerp(new THREE.Color(0x4a8a52),sehat);
-  kolam.userData.foam.visible=sehat>0.2;
-  kolam.userData.foam.scale.setScalar(0.55+0.3*sehat);
-  hero.userData.setExpr(sehat>0.4?'big':'smile');
-  posePinggang(hero,sehat);
-  hero.userData.headG.rotation.x=lerp(0.3,-0.08,sehat);
-  hero.position.y=Math.abs(Math.sin(sehat*Math.PI*2))*0.09*sehat;
- };
- s.card=(t)=>t>6.15?'<div class="big">KOLAM SEHAT LAGI</div><div class="sub">padat tebar dikurangi</div>':null;
-}
-// 6 panen berikutnya + pengepul menimbang (41.46-48.98, lt 0-7.52)
-{
- const s=newShot('#f2a65a','#ffe3c0',0xf7dfc2),g=s.g;
- const cl=lingkungan(g,-4.8);
- const kolam=kolamTerpal(1.9,1.1);kolam.position.set(-1.7,0,-0.9);g.add(kolam);
- kolam.userData.waterMat.color.setHex(0x4a8a52);kolam.userData.foam.visible=true;
- const ikan=new THREE.Group();ikan.position.copy(kolam.position);g.add(ikan);
- const hero=character(heroOpts);hero.position.set(1.05,0,1.75);hero.rotation.y=-0.65;g.add(hero);
- hero.userData.setExpr('big');
- const jaring=jaringPanen();jaring.position.set(-0.2,1.6,0.7);g.add(jaring);
- const ikanJaring=new THREE.Group();g.add(ikanJaring);
- const pengepul=penjual();pengepul.position.set(5.6,0,1.3);pengepul.rotation.y=-1.15;g.add(pengepul);
- pengepul.userData.setExpr('smile');
- const timb=timbangan();timb.position.set(2.6,0,0.55);timb.rotation.y=-0.25;g.add(timb);
- const karung=karungIkan();karung.position.set(2.6,0.62,1.05);karung.visible=false;g.add(karung);
- const splash=percikan(18);splash.position.set(-0.2,1.15,0.7);g.add(splash);
- s.anim=(t)=>{
-  driftClouds(cl,t);
-  ikanBerenang(ikan,kolam,t,7,0.85);
-  // lele besar berdesakan di jaring diangkat
-  const angkat=seg(t,1.15,2.65);
-  jaring.position.set(lerp(-0.55,0.15,angkat),lerp(1.15,2.05,Math.sin(angkat*Math.PI*0.7)),lerp(0.35,0.85,angkat));
-  jaring.rotation.z=Math.sin(t*5.2)*0.2*angkat;
-  setArm(hero,1,lerp(0.32,1.95,angkat),-0.85,lerp(-0.32,-0.3,angkat),-0.25);
-  setArm(hero,-1,lerp(-0.32,-1.5,angkat),-0.8,lerp(0.32,0.42,angkat),-0.3);
-  hero.userData.torso.rotation.x=lerp(0.18,-0.06,angkat);
-  animPercikan(splash,seg(t,1.7,2.45));
-  if(!ikanJaring.userData.fish){
-   ikanJaring.userData.fish=[];
-   for(let i=0;i<6;i++){const f=lele(0.92);f.userData={ph:i*1.31,a:i/6*Math.PI*2};
-    ikanJaring.add(f);ikanJaring.userData.fish.push(f);}
-  }
-  ikanJaring.visible=angkat>0.25;
-  ikanJaring.position.copy(jaring.position);ikanJaring.position.y-=0.42;
-  ikanJaring.userData.fish.forEach(f=>{const u=f.userData;
-   f.position.set(Math.cos(u.a)*0.3,Math.sin(t*7+u.ph)*0.09,Math.sin(u.a)*0.3);
-   f.rotation.set(Math.sin(t*6+u.ph)*0.5,u.a,Math.cos(t*5.4+u.ph)*0.55);});
-  // pengepul datang berjalan
-  const datang=seg(t,3.55,4.65);
-  pengepul.position.x=lerp(5.6,3.65,datang);
-  if(datang>0.02&&datang<0.98)poseWalk(pengepul,t,6.2,0.85);
-  else pengepul.position.y=0;
-  // menimbang: karung naik ke timbangan, jarum berayun
-  const timbang=seg(t,4.75,5.65);
-  karung.visible=t>4.55;
-  karung.position.set(lerp(0.2,2.6,timbang),lerp(0.35,0.62,Math.sin(timbang*Math.PI*0.65)),lerp(1.15,1.05,timbang));
-  karung.rotation.z=Math.sin(t*4.6)*0.1*(1-timbang*0.6);
-  jaring.visible=t<4.9;ikanJaring.visible=angkat>0.25&&t<4.9;
-  const jarum=seg(t,5.35,6.35);
-  timb.userData.needle.rotation.z=lerp(2.15,-0.55,easeOut(jarum))+Math.sin(t*9)*0.16*(1-jarum)*jarum*4;
-  setArm(pengepul,-1,lerp(-0.32,-1.35,timbang),-0.75,lerp(0.32,0.35),-0.25);
-  pengepul.userData.headG.rotation.x=lerp(0,0.34,seg(t,5.2,5.8));
-  posePinggang(hero,seg(t,5.0,5.6));
-  hero.position.y=Math.abs(Math.sin(seg(t,5.9,7.2)*Math.PI*2.4))*0.11*seg(t,5.9,6.4);
- };
- s.card=(t)=>{
-  if(t>5.55&&t<6.75)return '<div class="big">300 KILO</div><div class="sub">lele ukuran konsumsi</div>';
-  if(t>6.8)return '<div class="big">TERJUAL Rp6 JUTA</div><div class="sub">ke pengepul</div>';
-  return null;};
-}
-// 7 bersih 4 juta + beli motor bekas (48.98-56.76, lt 0-7.78)
-{
- const s=newShot('#f7b267','#ffe8c8',0xf7dfc2),g=s.g;
- const cl=lingkungan(g,-4.8);
- const kolam=kolamTerpal(2.0,1.0);kolam.position.set(-3.3,0,-1.6);g.add(kolam);
- kolam.userData.waterMat.color.setHex(0x4a8a52);kolam.userData.foam.visible=true;
- const ikan=new THREE.Group();ikan.position.copy(kolam.position);g.add(ikan);
- const hero=character(heroOpts);hero.position.set(0.4,0,1.8);hero.rotation.y=0.25;g.add(hero);
- hero.userData.setExpr('big');
- const dealer=temanHijau();dealer.position.set(3.15,0,-0.7);dealer.rotation.y=-0.65;g.add(dealer);
- dealer.userData.setExpr('smile');
- const mot=motor(0x2456c8);mot.position.set(2.05,0,0.55);mot.rotation.y=-0.35;g.add(mot);
- const toples=new THREE.Group();toples.position.set(-0.95,0,2.15);g.add(toples);
- const jarMat=new THREE.MeshStandardMaterial({color:0xcfeafb,roughness:0.15,transparent:true,opacity:0.4});
- const jar=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.85,20),jarMat);
- jar.position.y=0.43;jar.castShadow=true;toples.add(jar);
- toples.add(cyl(0.36,0.36,0.1,0xc22e2e,0,0.9,0,20));
- const coins=[];
- for(let i=0;i<12;i++){const c=cyl(0.13,0.13,0.035,0xf7c948,(rnd()-0.5)*0.36,0.1+i*0.045,(rnd()-0.5)*0.36,18);
-  toples.add(c);coins.push(c);}
- const uang=moneyBill();uang.visible=false;g.add(uang);
- const kunci=new THREE.Group();
- kunci.add(sph(0.09,0xf7c948,0,0,0));kunci.add(box(0.05,0.3,0.03,0xd8b13c,0,-0.2,0));
- kunci.add(box(0.12,0.05,0.03,0xd8b13c,0.05,-0.3,0));
- kunci.visible=false;g.add(kunci);
- const label=textPlane('DEALER MOTOR',2.3,0.55,'#fdf6e0','#8a4a1e',105);
- label.position.set(3.05,3.15,-1.5);g.add(label);
- s.anim=(t)=>{
-  driftClouds(cl,t);
-  ikanBerenang(ikan,kolam,t,6,0.8);
-  // bersih 4 juta: hitung uang, lompat senang
-  const bersih=seg(t,1.35,2.0);
-  setArm(hero,1,lerp(0.32,1.5,bersih),-0.9,lerp(-0.32,-0.9,bersih),-0.5);
-  setArm(hero,-1,lerp(-0.32,-1.5,bersih),-0.9,lerp(0.32,0.9,bersih),-0.5);
-  hero.userData.elbowR.rotation.x=-0.5-Math.abs(Math.sin(t*8))*0.4*bersih*(1-seg(t,2.8,3.3));
-  hero.position.y=Math.abs(Math.sin(seg(t,1.7,3.0)*Math.PI*2.2))*0.13*bersih;
-  // ditambah tabungannya: koin masuk toples
-  const tabung=seg(t,2.85,3.75);
-  coins.forEach((c,i)=>{c.visible=t>2.8+i*0.055;
-   c.position.y=0.1+i*0.045+Math.max(0,Math.sin(Math.min(1,tabung)*Math.PI))*0.12*(i>8?1:0);});
-  toples.rotation.z=Math.sin(t*9)*0.06*tabung*(1-tabung)*4;
-  hero.userData.headG.rotation.y=lerp(0,-0.5,tabung)*(1-seg(t,4.1,4.6));
-  // membeli motor bekas: jalan ke dealer, bayar, terima kunci
-  const jalan=seg(t,4.25,5.35);
-  hero.position.x=lerp(0.4,1.75,jalan);hero.position.z=lerp(1.8,1.25,jalan);
-  hero.rotation.y=lerp(0.25,0.75,jalan);
-  if(jalan>0.02&&jalan<0.98)poseWalk(hero,t,6.4,0.85);else hero.position.y=0;
-  const bayar=seg(t,5.45,6.1);
-  uang.visible=bayar>0.02&&bayar<0.98;
-  uang.position.set(lerp(2.2,2.95,bayar),1.7+Math.sin(bayar*Math.PI)*0.32,lerp(0.95,-0.25,bayar));
-  uang.rotation.set(0.4,t*3,0.2);
-  setArm(hero,1,lerp(0.32,1.45,bayar),-0.65,lerp(-0.32,-0.15,bayar),-0.15);
-  setArm(dealer,-1,lerp(-0.32,-1.3,bayar),-0.7,lerp(0.32,0.2),-0.2);
-  dealer.userData.headG.rotation.x=Math.sin(Math.min(1,bayar)*Math.PI)*0.32;
-  const terima=seg(t,6.2,6.9);
-  kunci.visible=terima>0.02;
-  kunci.position.set(lerp(2.9,2.3,terima),lerp(1.75,2.35,Math.sin(terima*Math.PI*0.6)),lerp(-0.3,0.75,terima));
-  kunci.rotation.z=Math.sin(t*5)*0.25*terima;
-  setArm(hero,1,lerp(1.45,2.35,terima),-0.3,lerp(-0.15,-0.4,terima),-0.2);
-  hero.position.y=Math.abs(Math.sin(terima*Math.PI))*0.15;
-  mot.rotation.z=Math.sin(t*3.2)*0.012;
- };
- s.card=(t)=>{
-  if(t>1.45&&t<3.15)return '<div class="big">BERSIH Rp4 JUTA</div><div class="sub">siklus berikutnya</div>';
-  if(t>5.35&&t<7.7)return '<div class="big">MOTOR BEKAS</div><div class="sub">hasil kolam lele</div>';
-  return null;};
-}
-// 8 bonceng teman melewati kolam (56.76-63.27, lt 0-6.51)
-{
- const s=newShot('#f28c5a','#ffd9b0',0xf7d9b8),g=s.g;
- const cl=lingkungan(g,-5.2);
- const kolam=kolamTerpal(1.95,1.1);kolam.position.set(0.2,0,-2.2);g.add(kolam);
- kolam.userData.waterMat.color.setHex(0x4a8a52);kolam.userData.foam.visible=true;
- const ikan=new THREE.Group();ikan.position.copy(kolam.position);g.add(ikan);
- const mot=motor(0x2456c8);g.add(mot);
- const hero=character(heroOpts);hero.scale.setScalar(0.92);g.add(hero);
- hero.userData.setExpr('big');
- const teman=temanBiru();teman.scale.setScalar(0.9);g.add(teman);
- teman.userData.setExpr('big');
- const splash=percikan(16);splash.position.set(0.4,1.15,-1.4);g.add(splash);
- const debu=new THREE.Group();g.add(debu);
- const debuMesh=[];
- for(let i=0;i<14;i++){const d=sph(0.13,0xd8c9a0,0,0,0);d.castShadow=false;
-  d.material=new THREE.MeshStandardMaterial({color:0xd8c9a0,roughness:1,transparent:true,opacity:0.32});
-  d.userData={ph:i/14};debu.add(d);debuMesh.push(d);}
- const matahari=sph(0.7,0xffb36b,-7.5,3.6,-10);
- matahari.material=new THREE.MeshStandardMaterial({color:0xffb36b,emissive:0xff9a4d,emissiveIntensity:1.0});
- g.add(matahari);
- s.anim=(t)=>{
-  driftClouds(cl,t);
-  ikanBerenang(ikan,kolam,t,8,0.85);
-  // ikan melompat menyambut saat motor lewat
-  const lompat=seg(t,3.7,4.5);
-  if(ikan.children[0]&&lompat>0.02&&lompat<0.98){
-   const f=ikan.children[0];
-   f.position.set(0.1,1.0+Math.sin(lompat*Math.PI)*0.85,-1.55);
-   f.rotation.z=Math.sin(lompat*Math.PI*2)*0.7;
-  }
-  animPercikan(splash,seg(t,4.25,4.95));
-  // motor jalan kiri ke kanan melewati kolam, teman membonceng
-  const jalan=seg(t,0.15,6.1);
-  const mx=lerp(-4.6,4.9,easeIO(jalan));
-  const bounce=Math.abs(Math.sin(t*11))*0.045;
-  mot.position.set(mx,bounce,2.35);mot.rotation.y=-0.06;
-  mot.rotation.z=Math.sin(t*7)*0.02;
-  hero.position.set(mx+0.18,0.92+bounce,2.35);hero.rotation.y=Math.PI/2-0.06;
-  teman.position.set(mx-0.72,1.02+bounce*1.25,2.35);teman.rotation.y=Math.PI/2-0.06;
-  [hero,teman].forEach((c,i)=>{
-   c.userData.legL.rotation.x=-1.25;c.userData.legR.rotation.x=-1.25;
-   c.userData.legL.rotation.z=0.28;c.userData.legR.rotation.z=-0.28;
-   c.userData.torso.rotation.x=0.22;c.userData.headG.rotation.x=-0.1;
-  });
-  setArm(hero,-1,-0.75,-1.05,0.55,-0.35);
-  setArm(hero,1,0.75,-1.05,-0.55,-0.35);
-  // teman menunjuk kolam lalu acungkan jempol
-  const tunjuk=seg(t,3.35,3.95)*(1-seg(t,4.9,5.4));
-  setArm(teman,1,lerp(0.7,1.85,tunjuk),lerp(-0.85,-0.55,tunjuk),lerp(-0.6,-0.12,tunjuk),-0.15);
-  setArm(teman,-1,-0.7,-0.9,0.6,-0.4);
-  teman.userData.headG.rotation.y=lerp(0,-0.65,tunjuk);
-  teman.userData.headG.rotation.x=lerp(-0.1,0.22,tunjuk);
-  const jempol=seg(t,5.15,5.65);
-  setArm(teman,1,lerp(0.7,2.5,jempol),-0.3,lerp(-0.6,-0.35,jempol),-0.2);
-  teman.position.y+=Math.abs(Math.sin(jempol*Math.PI))*0.12;
-  debuMesh.forEach(d=>{const u=d.userData;
-   const k=((t*1.4+u.ph)%1);
-   d.visible=jalan>0.03&&jalan<0.97;
-   d.position.set(mx-1.35-k*1.15,0.18+k*0.4,2.35+(u.ph-0.5)*0.35);
-   const sc=0.35+k*0.9;d.scale.set(sc,sc*0.7,sc);});
- };
- s.card=(t)=>t>4.55?'<div class="big">KOLAM PENUH &amp; SEHAT</div><div class="sub">dari halaman sepetak</div>':null;
-}
-const WORDS=[[0.0, "Di"], [0.28, "pos"], [0.46, "ronda,"], [1.3, "Dimas"], [1.62, "cuma"], [1.8, "bisa"], [2.04, "menunduk,"], [2.9, "teman-temannya"], [3.5, "tertawa,"], [4.36, "karena"], [4.62, "halaman"], [5.08, "rumahnya"], [5.58, "cuma"], [5.82, "sepetak"], [6.38, "dan"], [6.62, "ia"], [6.82, "belum"], [7.02, "punya"], [7.3, "usaha."], [8.04, "Tapi"], [8.34, "Dimas"], [8.7, "punya"], [8.9, "rencana,"], [9.7, "ia"], [9.9, "memasang"], [10.32, "kolam"], [10.6, "terpal"], [10.94, "bulat"], [11.26, "bioflok"], [11.76, "di"], [11.94, "halaman"], [12.24, "sempitnya,"], [13.0, "lalu"], [13.42, "membeli"], [13.76, "seribu"], [14.12, "bibit"], [14.36, "lele"], [14.62, "dari"], [14.88, "penjual."], [15.74, "Bibit"], [16.18, "ditebar"], [16.58, "perlahan,"], [17.44, "air"], [17.66, "berubah"], [18.1, "coklat"], [18.54, "berbusa,"], [19.44, "tetangga"], [19.84, "mengeluh"], [20.2, "katanya"], [20.58, "bau,"], [21.2, "tapi"], [21.48, "Dimas"], [21.88, "tetap"], [22.18, "memberi"], [22.46, "pakan"], [22.74, "fermentasi"], [23.34, "setiap"], [23.78, "pagi."], [24.16, "Tiga"], [24.74, "bulan"], [25.04, "berlalu,"], [25.8, "panen"], [26.1, "pertama"], [26.36, "pun"], [26.66, "datang,"], [27.46, "banyak"], [27.8, "lele"], [28.12, "mati"], [28.54, "mengambang,"], [29.32, "hasilnya"], [29.8, "cuma"], [30.04, "tiga"], [30.36, "juta,"], [31.0, "padahal"], [31.48, "modalnya"], [31.84, "lima"], [32.18, "juta."], [32.88, "Dimas"], [33.2, "rugi,"], [33.92, "Dimas"], [34.26, "tidak"], [34.44, "menyerah,"], [35.26, "ia"], [35.46, "memeriksa"], [35.98, "air"], [36.18, "kolam,"], [36.94, "mengurangi"], [37.34, "padat"], [37.76, "tebar,"], [38.42, "dan"], [38.64, "membuang"], [39.02, "sisa"], [39.26, "pakan"], [39.7, "agar"], [40.02, "kolamnya"], [40.46, "sehat"], [40.8, "lagi."], [41.46, "Panen"], [41.84, "berikutnya,"], [42.72, "lele"], [42.96, "besar-besar"], [43.48, "berdesakan"], [43.98, "di"], [44.2, "dalam"], [44.38, "jaring,"], [45.24, "pengepul"], [45.62, "datang"], [45.96, "menimbang,"], [46.7, "tiga ratus"], [47.02, "kilo"], [47.48, "terjual"], [47.96, "enam"], [48.26, "juta"], [48.58, "rupiah."], [48.98, "Siklus"], [49.78, "berikutnya,"], [50.5, "bersih"], [50.82, "empat"], [51.08, "juta."], [51.9, "Ditambah"], [52.38, "tabungannya,"], [53.3, "akhirnya"], [53.78, "Dimas"], [54.14, "membeli"], [54.48, "motor"], [54.68, "bekas"], [55.08, "dari"], [55.3, "dealer"], [55.56, "di"], [55.78, "ujung"], [56.06, "desa."], [56.76, "Dan"], [57.02, "sore"], [57.24, "itu,"], [57.9, "ia"], [58.1, "membonceng"], [58.62, "teman"], [58.94, "yang"], [59.08, "dulu"], [59.26, "mengejeknya,"], [60.3, "melewati"], [60.76, "kolam"], [61.08, "lelenya"], [61.56, "yang"], [61.76, "kini"], [62.0, "penuh"], [62.34, "dan"], [62.52, "sehat."]];
-const LINES=[
-"Di pos ronda, Dimas cuma bisa menunduk. Teman-temannya tertawa, karena halaman rumahnya cuma sepetak dan ia belum punya usaha.",
-"Tapi Dimas punya rencana. Ia memasang kolam terpal bulat bioflok di halaman sempitnya, lalu membeli seribu bibit lele dari penjual.",
-"Bibit ditebar perlahan, air berubah coklat berbusa. Tetangga mengeluh katanya bau, tapi Dimas tetap memberi pakan fermentasi setiap pagi.",
-"Tiga bulan berlalu, panen pertama pun datang. Banyak lele mati mengambang, hasilnya cuma tiga juta, padahal modalnya lima juta. Dimas rugi.",
-"Dimas tidak menyerah. Ia memeriksa air kolam, mengurangi padat tebar, dan membuang sisa pakan agar kolamnya sehat lagi.",
-"Panen berikutnya, lele besar-besar berdesakan di dalam jaring. Pengepul datang menimbang, tiga ratus kilo terjual enam juta rupiah.",
-"Siklus berikutnya bersih empat juta. Ditambah tabungannya, akhirnya Dimas membeli motor bekas dari dealer di ujung desa.",
-"Dan sore itu, ia membonceng teman yang dulu mengejeknya, melewati kolam lelenya yang kini penuh dan sehat."];
-const STARTS=[0,8.04,15.74,24.16,33.92,41.46,48.98,56.76];
-const DURS=[8.04,7.7,8.42,9.76,7.54,7.52,7.78,6.51];
-window.TOTAL=63.27;window.STARTS=STARTS;window.DURS=DURS;
+ s.anim=t=>{driftClouds(cl,t);
+  const panen=seg(t,0.4,2.0);jaring.position.y=lerp(0.75,1.55,panen);jaring.rotation.z=Math.sin(t*5)*0.09*panen;
+  ikanJ.children.forEach((f,i)=>{f.rotation.z+=Math.sin(t*11+i)*0.012;f.position.y+=Math.sin(t*9+i*2)*0.002;});
+  setArm(hero,1,lerp(.32,2.0,panen),-0.5,-0.35,-0.25);setArm(hero,-1,lerp(-.32,-1.7,panen),-0.5,0.4,-0.25);
+  const antar=seg(t,2.8,4.3);ger.position.x=lerp(0.9,1.85,antar);sacks.forEach((k,i)=>k.position.x=ger.position.x-0.25+i*0.62);
+  hero.position.x=lerp(-0.35,2.65,antar);hero.position.z=lerp(1.25,2.45,antar);hero.rotation.y=lerp(-0.65,-1.3,antar);walk(hero,t,antar*(1-antar)*4);
+  const timbang=seg(t,4.7,5.7);timb.userData.needle.rotation.z=lerp(1.9,-1.55,easeOut(timbang))+Math.sin(t*9)*0.08*(1-timbang);
+  sacks[0].position.set(lerp(1.6,1.85,timbang),lerp(0.75,1.55,Math.sin(timbang*Math.PI*.65)),lerp(1.85,0.85,timbang));
+  const bayar=seg(t,5.9,6.7);uang.visible=bayar>0.02&&bayar<0.98;uang.position.set(lerp(2.65,2.15,bayar),1.7+Math.sin(bayar*Math.PI)*.32,lerp(-0.3,1.55,bayar));uang.rotation.set(.4,t*3,.2);
+  hero.position.x=lerp(2.65,2.05,bayar);hero.position.z=lerp(2.45,1.85,bayar);hero.rotation.y=lerp(-1.3,-0.3,bayar);
+  setArm(owner,-1,lerp(-.32,-1.45,bayar),-0.75,0.25,-0.2);setArm(hero,1,lerp(.32,1.45,bayar),-0.75,-0.25,-0.2);};
+ s.card=t=>t>4.55&&t<7.55?'<div class="big">300 KG = Rp6 JUTA</div><div class="sub">dibayar tunai di warung</div>':null;}
+// S8 langganan tetap kolam kedua papan nama ibu teh
+{const s=newShot('#f28c5a','#ffd9b0',0xf7d9b8),g=s.g;const cl=lingkungan(g,-4.8);
+ const k1=kolamTerpal(1.65,1.0);k1.position.set(-2.25,0,-0.7);g.add(k1);k1.userData.foam.visible=true;
+ const k2=kolamTerpal(1.65,1.0);k2.position.set(0.95,0,-0.85);g.add(k2);k2.userData.foam.visible=true;
+ const ikan=new THREE.Group();ikan.position.copy(k1.position);g.add(ikan);
+ const hero=character(heroOpts);hero.position.set(1.85,0,1.35);hero.rotation.y=-0.45;g.add(hero);hero.userData.setExpr('big');
+ const owner=ibuPink();owner.position.set(-3.55,0,1.25);owner.rotation.y=0.55;g.add(owner);owner.userData.setExpr('big');
+ const ibu=ibuPink();ibu.position.set(3.05,0,0.35);ibu.rotation.y=-0.7;g.add(ibu);ibu.userData.setExpr('big');
+ const papan=sign('LELE DIMAS',0.95,2.55,0.75,2.9,'#1e4d3a','#ffffff');papan.visible=false;g.add(papan);
+ g.add(cyl(0.045,0.045,2.2,0x6b4a2a,-0.15,1.1,0.7,8));g.add(cyl(0.045,0.045,2.2,0x6b4a2a,2.05,1.1,0.7,8));
+ const teh=cup(3.15,1.45,0.75);teh.visible=false;g.add(teh);
+ const jabat=moneyBill();jabat.visible=false;g.add(jabat);
+ s.anim=t=>{driftClouds(cl,t);ikanBerenang(ikan,k1,t,7,0.62,0x3c4650);
+  const tetap=seg(t,0.25,1.3);setArm(owner,1,lerp(.32,1.45,tetap),-0.75,-0.25,-0.2);
+  jabat.visible=tetap>0.15&&tetap<0.95;jabat.position.set(lerp(-3.0,-1.1,tetap),1.65,-0.1);jabat.rotation.set(.4,t*2,.2);
+  const bangun=seg(t,2.0,3.6);k2.scale.set(.35+.65*bangun,Math.max(.06,bangun),.35+.65*bangun);k2.rotation.y=(1-bangun)*1.1;
+  hero.position.x=lerp(1.85,2.2,bangun);setArm(hero,-1,-1.3,-0.8,0.3,-0.25);setArm(hero,1,1.3,-0.8,-0.3,-0.25);
+  const nama=seg(t,4.0,4.7);papan.visible=t>3.95;papan.scale.setScalar(Math.max(.01,easeBack(nama)));papan.rotation.z=Math.sin(t*3)*0.02*nama;
+  setArm(hero,1,lerp(1.3,2.35,nama),-0.35,-0.35,-0.2);
+  const tehK=seg(t,5.3,6.4);ibu.position.x=lerp(4.2,2.85,tehK);walk(ibu,t,tehK*(1-tehK)*4);
+  teh.visible=t>5.25;teh.position.set(lerp(3.65,2.45,tehK),1.45+Math.sin(t*4)*0.025,0.8);
+  setArm(ibu,-1,lerp(-.32,-1.35,tehK),-0.85,0.35,-0.25);
+  hero.userData.headG.rotation.y=lerp(0,0.55,tehK);hero.position.y=Math.abs(Math.sin(t*3.2))*0.045*tehK;};
+ s.card=t=>t>4.15&&t<6.9?'<div class="big">LANGGANAN TETAP</div><div class="sub">kolam kedua dibangun</div>':null;}
+
+const WORDS=[[0.0, "Hujan"], [0.51, "deras,"], [1.38, "Dimas"], [1.69, "berteduh"], [2.14, "di"], [2.25, "warung"], [2.49, "pecel"], [2.85, "lele."], [3.45, "Antrean"], [4.05, "panjang,"], [4.76, "tapi"], [5.13, "pemiliknya"], [5.74, "mengeluh"], [6.37, "pasokan"], [6.69, "ikan"], [7.04, "sering"], [7.87, "kosong."], [8.17, "Di"], [8.82, "rumah,"], [9.18, "halaman"], [9.62, "belakang"], [10.0, "cuma"], [10.85, "sepetak."], [11.21, "Dimas"], [11.7, "mengukur"], [12.32, "tanah,"], [12.66, "lalu"], [13.07, "mengangkut"], [13.42, "terpal"], [13.65, "dan"], [13.97, "rangka"], [14.28, "besi"], [14.68, "dengan"], [15.42, "gerobak."], [15.71, "Ia"], [16.07, "merakit"], [16.44, "kolam"], [17.03, "bulat,"], [17.45, "mengisi"], [18.08, "air,"], [18.6, "memasang"], [19.26, "pompa."], [19.69, "Besoknya"], [19.87, "di"], [20.24, "pasar"], [20.85, "bibit,"], [21.17, "seribu"], [21.41, "anak"], [21.88, "lele"], [22.33, "dipilih"], [22.54, "dan"], [23.03, "dibawa"], [23.66, "pulang."], [23.97, "Bibit"], [24.3, "ditebar,"], [24.77, "air"], [25.1, "perlahan"], [25.57, "coklat"], [26.18, "berbusa."], [26.86, "Setiap"], [27.23, "subuh"], [27.6, "Dimas"], [28.01, "menabur"], [28.41, "pakan,"], [29.04, "mencatat"], [29.63, "nafsu"], [29.91, "makan"], [30.27, "ikan"], [30.65, "di"], [31.24, "buku"], [31.84, "kecil."], [32.23, "Suatu"], [32.65, "malam"], [33.22, "hujan"], [33.68, "meluap,"], [34.2, "pompa"], [34.69, "mati,"], [35.01, "ikan"], [35.54, "megap-megap."], [36.06, "Tetangga"], [36.44, "mengetuk"], [36.85, "pagar"], [37.16, "karena"], [37.79, "bau,"], [38.35, "Dimas"], [38.78, "begadang"], [39.32, "menyelamatkan"], [40.01, "kolam."], [40.41, "Ia"], [40.74, "belajar"], [40.98, "ke"], [41.3, "peternak"], [41.99, "senior:"], [42.5, "kurangi"], [43.18, "pakan,"], [43.58, "cek"], [44.09, "air,"], [44.5, "buang"], [45.21, "endapan."], [45.78, "Perlahan"], [46.15, "ikan"], [46.49, "kembali"], [46.96, "lincah"], [47.14, "dan"], [47.85, "membesar."], [48.37, "Panen"], [48.98, "subuh,"], [49.36, "jaring"], [49.72, "penuh"], [50.59, "berdesakan."], [51.06, "Tiga"], [51.47, "ratus"], [51.77, "kilo"], [52.0, "diantar"], [52.17, "ke"], [52.43, "warung"], [52.8, "pecel,"], [53.32, "ditimbang,"], [53.96, "dibayar"], [54.53, "tunai"], [54.9, "enam"], [55.19, "juta."], [55.84, "Kini"], [56.12, "warung"], [56.43, "itu"], [56.66, "langganan"], [57.15, "tetap."], [57.81, "Dimas"], [58.27, "membangun"], [58.69, "kolam"], [59.02, "kedua,"], [59.65, "memasang"], [60.1, "papan"], [60.39, "nama,"], [60.96, "ibunya"], [61.37, "tersenyum"], [61.91, "membawa"], [62.26, "teh"], [62.5, "hangat."]];
+const LINES=["Hujan deras, Dimas berteduh di warung pecel lele. Antrean panjang, tapi pemiliknya mengeluh pasokan ikan sering kosong.", "Di rumah, halaman belakang cuma sepetak. Dimas mengukur tanah, lalu mengangkut terpal dan rangka besi dengan gerobak.", "Ia merakit kolam bulat, mengisi air, memasang pompa. Besoknya di pasar bibit, seribu anak lele dipilih dan dibawa pulang.", "Bibit ditebar, air perlahan coklat berbusa. Setiap subuh Dimas menabur pakan, mencatat nafsu makan ikan di buku kecil.", "Suatu malam hujan meluap, pompa mati, ikan megap-megap. Tetangga mengetuk pagar karena bau, Dimas begadang menyelamatkan kolam.", "Ia belajar ke peternak senior: kurangi pakan, cek air, buang endapan. Perlahan ikan kembali lincah dan membesar.", "Panen subuh, jaring penuh berdesakan. Tiga ratus kilo diantar ke warung pecel, ditimbang, dibayar tunai enam juta.", "Kini warung itu langganan tetap. Dimas membangun kolam kedua, memasang papan nama, ibunya tersenyum membawa teh hangat."];
+const STARTS=[0, 7.84, 15.36, 23.5, 31.66, 40.28, 48.08, 55.92];const DURS=[7.84, 7.52, 8.14, 8.16, 8.62, 7.8, 7.84, 7.32];
+window.TOTAL=63.24;window.STARTS=STARTS;window.DURS=DURS;
 const cap=document.getElementById('cap'),note=document.getElementById('note'),card=document.getElementById('card');
 let lastCard='';
 window.renderFrame=function(t){
- let idx=0;for(let i=0;i<8;i++)if(t>=STARTS[i])idx=i;
- const lt=t-STARTS[idx];
- shots.forEach((s,i)=>s.g.visible=(i===idx));
- scene.fog.color.setHex(shots[idx].fog);
- resetPoses();
- if(shots[idx].anim)shots[idx].anim(lt);
- idleAll(t);swayTrees(t);animBirds(t);
+ let idx=0;for(let i=0;i<8;i++)if(t>=STARTS[i]-2/30)idx=i; // cut 2 frame sebelum kata pemicu (resep what-if)
+ const lt=Math.max(0,t-STARTS[idx]);
+ shots.forEach((s,i)=>s.g.visible=(i===idx));scene.fog.color.setHex(shots[idx].fog);
+ resetPoses();if(shots[idx].anim)shots[idx].anim(lt);idleAll(t);swayTrees(t);animBirds(t);
  const k=Math.min(1,lt/DURS[idx]);
- const cams=[
-  [0.25,3.5,13.6,-0.25,2.15,0],[0,3.45,13.2,0.2,2.0,-0.4],[0,3.5,13.4,0.1,2.0,-0.3],[0,3.55,13.6,0.1,2.1,-0.4],
-  [0,3.5,13.4,0.1,2.05,-0.3],[0,3.6,14.2,0.3,2.15,-0.4],[0,3.55,14.0,0.3,2.15,-0.5],[0,3.5,14.6,0,2.1,-0.6]];
- const c=cams[idx];
- const push=1-easeIO(k)*0.08;
- const whip=(idx===2||idx===5||idx===7)?Math.pow(Math.max(0,1-lt/0.32),2)*2.4:0;
- const hhX=Math.sin(t*0.9)*0.05+Math.sin(t*2.3)*0.018;
- const hhY=Math.sin(t*1.15+1.3)*0.035+Math.sin(t*2.9)*0.012;
- camera.position.set(c[0]+Math.sin(easeIO(k)*Math.PI)*0.4+hhX-whip,c[1]-easeIO(k)*0.14+hhY,c[2]*push);
- camera.lookAt(c[3]+hhX*0.5,c[4]+hhY*0.5,c[5]);
- camera.rotation.z+=Math.sin(t*0.7)*0.004+whip*0.012;
+ const cams=[[0.2,3.3,13.4,-0.2,1.95,-0.6],[0,5.6,15.2,0.2,1.4,0],[0.3,3.5,14.2,0.25,1.9,-0.4],[-0.2,5.0,13.2,-0.2,1.35,-0.4],[0,2.8,13.8,0,1.85,-0.3],[0.7,3.6,13.0,0.35,1.9,-0.3],[0.25,4.15,15.0,0.25,1.9,-0.6],[0,3.55,15.6,0,2.0,-0.6]];
+ const c=cams[idx];const push=1-easeIO(k)*0.09;
+ const whip=Math.pow(Math.max(0,1-lt/0.3),2)*1.7;
+ const hhX=Math.sin(t*0.9)*0.05+Math.sin(t*2.3)*0.018,hhY=Math.sin(t*1.15+1.3)*0.035+Math.sin(t*2.9)*0.012;
+ camera.position.set(c[0]+Math.sin(easeIO(k)*Math.PI)*0.45+hhX-whip,c[1]-easeIO(k)*0.16+hhY,c[2]*push);
+ camera.lookAt(c[3]+hhX*0.5,c[4]+hhY*0.5,c[5]);camera.rotation.z+=Math.sin(t*0.7)*0.004+whip*0.01;
  let wi=0;for(let i=0;i<WORDS.length;i++)if(t>=WORDS[i][0])wi=i;
- const chunkStart=Math.floor(wi/2)*2;
- const capTxt=WORDS.slice(chunkStart,chunkStart+2).map(x=>x[1]).join(' ');
- cap.textContent=capTxt;
- cap.style.fontSize=(capTxt.length>17?29:36)+'px';
- note.textContent=(idx===3||idx===5||idx===6)?'Hitungan simulasi, hasil bisa berbeda':'';
+ const chunkStart=Math.floor(wi/2)*2;const capTxt=WORDS.slice(chunkStart,chunkStart+2).map(x=>x[1]).join(' ');
+ cap.textContent=capTxt;cap.style.fontSize=(capTxt.length>17?29:36)+'px';
+ note.textContent=(idx===6)?'Hitungan simulasi, hasil bisa berbeda':'';
  const cardHtml=shots[idx].card?shots[idx].card(lt):null;
- if(cardHtml){
-  if(cardHtml!==lastCard){card.innerHTML=cardHtml;lastCard=cardHtml;}
-  card.style.display='block';
-  const pop=Math.min(1,lt*3.2);
-  const sc=0.7+0.3*easeBack(pop);
-  card.style.transform=`translateX(-50%) scale(${sc})`;
- }else{card.style.display='none';lastCard='';}
+ if(cardHtml){if(cardHtml!==lastCard){card.innerHTML=cardHtml;lastCard=cardHtml;}card.style.display='block';
+  const sc=0.7+0.3*easeBack(Math.min(1,lt*3.2));card.style.transform=`translateX(-50%) scale(${sc})`;}
+ else{card.style.display='none';lastCard='';}
  renderer.render(scene,camera);
 };
 window.ready=true;
