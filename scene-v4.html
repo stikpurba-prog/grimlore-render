@@ -1264,6 +1264,32 @@ function idleAll(t){ALLCHARS.forEach((c,i)=>{
 });}
 function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  tr.rotation.z=Math.sin(t*0.9+i*1.4)*0.014+Math.sin(t*2.3+i)*0.004;});}
+
+function moneyBill(){const g=new THREE.Group();
+ const b=box(0.62,0.3,0.02,0x7fc97f,0,0,0);g.add(b);
+ const t=textPlane('Rp',0.34,0.2,'#e8f7e8','#1e6b2e',90);t.position.z=0.02;g.add(t);return g;}
+function rootSystem(){
+ const g=new THREE.Group();
+ const mat=M(0x8a6a44,0.95),mat2=M(0xa8845a,0.95);
+ for(let i=0;i<7;i++){
+  const a=(i/7)*Math.PI*2+0.25, dx=Math.cos(a), dz=Math.sin(a)*0.35;
+  const pts=[new THREE.Vector3(dx*0.25,0.25,1.55+dz*0.3),
+   new THREE.Vector3(dx*0.85,-0.55,1.8+dz*0.5),
+   new THREE.Vector3(dx*1.55,-1.45,1.95+dz*0.6),
+   new THREE.Vector3(dx*2.25,-2.5,2.0+dz*0.6)];
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),14,0.11,7),mat);
+  tube.castShadow=false;g.add(tube);
+  for(let j=0;j<3;j++){const bp=pts[1+j];
+   const bpts=[bp,new THREE.Vector3(bp.x+dx*0.45+(j-1)*0.3,bp.y-0.55,bp.z+0.08),
+    new THREE.Vector3(bp.x+dx*0.8+(j-1)*0.55,bp.y-1.15,bp.z+0.1)];
+   const br=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bpts),8,0.045,6),mat2);
+   br.castShadow=false;g.add(br);}
+ }
+ // akar tunggang tengah
+ const tap=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0,0.3,1.6),new THREE.Vector3(0.12,-1.1,1.85),new THREE.Vector3(-0.08,-2.5,1.95),new THREE.Vector3(0.05,-3.3,2.0)]),12,0.15,8),mat);
+ tap.castShadow=false;g.add(tap);
+ return g;}
 // 1 pos ronda
 {
  const s=newShot('#3f9be0','#cfeafb',0xcfe8f7),g=s.g;
@@ -1311,8 +1337,12 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   hero.userData.headG.rotation.x=lerp(0.06,0.52,bow)+Math.sin(t*1.6)*0.02;
   hero.userData.headG.rotation.y=lerp(0,0.22,bow);
   hero.userData.torso.rotation.x=lerp(0,0.14,bow);
-  hero.userData.armL.rotation.z=lerp(-0.48,-0.55,bow);hero.userData.armR.rotation.z=lerp(0.48,0.55,bow);
-  hero.userData.armL.rotation.x=0.1+Math.sin(t*2.1)*0.03;hero.userData.armR.rotation.x=0.1-Math.sin(t*2.1)*0.03;
+  const pocket=seg(t,5.3,5.7)*(1-seg(t,6.7,7.1));
+  hero.userData.armL.rotation.z=lerp(lerp(-0.48,-0.55,bow),-0.85,pocket);
+  hero.userData.armR.rotation.z=lerp(lerp(0.48,0.55,bow),0.85,pocket);
+  hero.userData.armL.rotation.x=lerp(0.1+Math.sin(t*2.1)*0.03,0.55,pocket);
+  hero.userData.armR.rotation.x=lerp(0.1-Math.sin(t*2.1)*0.03,0.55,pocket);
+  hero.userData.headG.rotation.z=Math.sin(t*7)*0.09*pocket;
   hero.rotation.z=Math.sin(t*1.5)*0.02;
   hero.position.y=Math.abs(Math.sin(t*1.5))*0.012;
   const mk=seg(t,6.15,7.6);
@@ -1349,6 +1379,10 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  const hero=character(heroOpts);hero.position.set(0.95,0,1.5);hero.rotation.y=-0.3;g.add(hero);
  hero.userData.setExpr('big',-0.15,0.74);
  const seed=seedling(0.95);g.add(seed);
+ const seller=character({shirt:0x8a5fc0,stripe:0xffffff,pants:0x333344,skin:0xa0683c});
+ seller.position.set(-1.95,0,0.55);seller.rotation.y=0.55;g.add(seller);
+ seller.userData.setExpr('smile');
+ const bills=[moneyBill(),moneyBill(),moneyBill()];bills.forEach(b=>g.add(b));
  const bulbG=new THREE.Group();
  const bulb=sph(0.3,0xffd94d,0,0,0);
  bulb.material=new THREE.MeshStandardMaterial({color:0xffd94d,emissive:0xffc21e,emissiveIntensity:0.9,roughness:0.3});
@@ -1359,16 +1393,38 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  bulbG.position.set(1.75,4.15,1.5);g.add(bulbG);
  s.anim=(t)=>{
   driftClouds(cl,t);
-  const lift=seg(t,2.15,2.75);
-  const hop=Math.abs(Math.sin(t*3.4))*0.07*seg(t,2.6,3.1);
-  hero.position.y=hop;
-  hero.scale.y=1-Math.sin(Math.min(1,Math.max(0,(t-2.0)/0.35))*Math.PI)*0.05;
-  hero.userData.armL.rotation.x=lerp(-0.25,-1.3,lift)+Math.sin(t*3.4)*0.05;
-  hero.userData.armR.rotation.x=lerp(-0.25,-1.3,lift)-Math.sin(t*3.4)*0.05;
-  hero.userData.armL.rotation.z=-0.35;hero.userData.armR.rotation.z=0.35;
-  hero.userData.headG.rotation.x=lerp(0.12,-0.1,lift);
-  hero.userData.headG.rotation.y=Math.sin(t*1.7)*0.08;
-  seed.position.set(0.38,lerp(-0.4,0.42,easeBack(lift))+hop,2.45);
+  // memilih bibit: kepala menoleh deretan bibit, tangan menunjuk satu
+  const choose=seg(t,1.55,1.85)*(1-seg(t,2.2,2.45));
+  const pay=seg(t,2.26,2.8);
+  const lift=seg(t,2.75,3.2);
+  const carry=seg(t,3.2,4.0);
+  const hop=Math.abs(Math.sin(t*3.4))*0.05*seg(t,2.9,3.3)*(1-carry);
+  hero.position.x=lerp(0.95,2.9,easeIO(carry));
+  hero.position.z=lerp(1.5,2.7,easeIO(carry));
+  hero.rotation.y=lerp(-0.3,0.9,carry);
+  if(carry>0.02&&carry<0.98)poseWalk(hero,t,6.0,0.8);
+  else hero.position.y=hop;
+  hero.scale.y=1-Math.sin(Math.min(1,Math.max(0,(t-2.65)/0.35))*Math.PI)*0.05;
+  const hold=Math.max(lift,carry);
+  hero.userData.armL.rotation.x=lerp(lerp(-0.25,-0.9,choose),-1.25,hold);
+  hero.userData.armR.rotation.x=lerp(lerp(-0.25,-1.35,choose),-1.25,hold);
+  hero.userData.armL.rotation.z=-0.35;hero.userData.armR.rotation.z=lerp(0.35,0.15,choose);
+  hero.userData.headG.rotation.x=lerp(0.18,-0.08,lift);
+  hero.userData.headG.rotation.y=lerp(Math.sin(t*2.6)*0.45*choose,-0.35,pay)+Math.sin(t*1.7)*0.05;
+  // uang berpindah Dimas -> penjual saat kata "membeli"
+  bills.forEach((b,i)=>{
+   b.visible=t>2.2&&t<3.05;
+   const bk=seg(t,2.26+i*0.09,2.78+i*0.09);
+   b.position.set(lerp(0.55,-1.35,easeIO(bk)),1.75+Math.sin(bk*Math.PI)*0.45+i*0.07,lerp(2.1,1.15,easeIO(bk)));
+   b.rotation.set(Math.sin(t*6+i)*0.4,t*2.2+i,Math.cos(t*5+i)*0.35);});
+  seller.userData.armR.rotation.x=lerp(-0.3,-1.25,seg(t,2.35,2.75));
+  seller.userData.armL.rotation.x=lerp(-0.3,-0.9,lift);
+  seller.userData.headG.rotation.x=Math.sin(t*5)*0.09*seg(t,2.75,3.0)*(1-seg(t,3.3,3.7));
+  seller.position.y=Math.abs(Math.sin(t*4.2))*0.05*seg(t,2.8,3.1);
+  // bibit dari sisi penjual diserahkan, diangkat, lalu dibawa pulang
+  const sx=lerp(lerp(-1.25,0.42,easeIO(lift)),hero.position.x+0.55,carry);
+  const sz=lerp(lerp(1.25,2.45,easeIO(lift)),hero.position.z+0.75,carry);
+  seed.position.set(sx,lerp(0.02,0.32,easeBack(lift))+hero.position.y,sz);
   seed.rotation.y=Math.sin(t*1.4)*0.15;seed.rotation.z=Math.sin(t*3.4)*0.04;
   const bk=easeBack(seg(t,1.05,1.55))*(0.94+Math.sin(t*4.5)*0.07);
   bulbG.visible=t>1.0;bulbG.scale.setScalar(Math.max(0.01,bk));
@@ -1397,14 +1453,31 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  bud.material=new THREE.MeshStandardMaterial({color:0x8fe35a,emissive:0x3f9a22,emissiveIntensity:0.75,roughness:0.45});
  g.add(bud);
  const sprout=new THREE.Group();
- sprout.add(cyl(0.07,0.11,1.9,0x57a047,0,0.95,0,12));
+ sprout.add(cyl(0.09,0.14,1.9,0x57a047,0,0.95,0,12));
  const sproutCanopy=leafCanopy(0.95,0.75,0.95,64,0.85);sproutCanopy.position.y=2.25;sprout.add(sproutCanopy);
- sprout.position.set(0.55,3.55,0.85);g.add(sprout);
- for(let i=0;i<9;i++){const a=(i/9)*Math.PI*2+0.3;
-  const root=cyl(0.035,0.15,2.9,0xc9a876,Math.cos(a)*1.05,-1.25,Math.sin(a)*0.4+1.95,10);
-  root.rotation.z=Math.cos(a)*0.8;root.rotation.x=-Math.sin(a)*0.35;g.add(root);
-  const root2=cyl(0.02,0.07,1.7,0xd9bc8e,Math.cos(a)*1.9,-2.1,Math.sin(a)*0.5+2.0,8);
-  root2.rotation.z=Math.cos(a)*1.0;g.add(root2);}
+ sprout.position.set(0.85,3.5,1.15);g.add(sprout);
+ const roots=rootSystem();roots.position.y=0.15;g.add(roots);
+ const rootCrown=cyl(0.55,1.05,0.85,0x7a5636,0,0.28,0.55,18);g.add(rootCrown);
+ // retakan tanah kering di penampang tanah
+ const cracks=[];
+ for(let i=0;i<10;i++){const cr=box(0.05,0.7+rnd()*0.8,0.03,0x3a2a1a,(rnd()-0.5)*7.5,-0.7-rnd()*2.2,2.02);
+  cr.rotation.z=(rnd()-0.5)*1.1;cr.castShadow=false;g.add(cr);cracks.push(cr);}
+ const moist=sph(1.15,0x4a6a8a,0,-2.85,1.95,1.5,0.32,0.25);
+ moist.material=new THREE.MeshStandardMaterial({color:0x4a6a8a,roughness:0.25,transparent:true,opacity:0});
+ moist.castShadow=false;g.add(moist);
+ // pisau okulasi, sayatan kulit, mata tunas sisipan
+ const knife=pisauV3();knife.scale.setScalar(0.62);g.add(knife);
+ const flap=box(0.52,0.95,0.07,0x9a7448,0,3.25,0.74);g.add(flap);
+ const slit=box(0.4,0.85,0.04,0xe8d9ae,0,3.25,0.72);g.add(slit);
+ const chip=new THREE.Group();
+ chip.add(sph(0.3,0x7ec850,0,0,0,0.75,1.25,0.32));
+ chip.add(sph(0.13,0x3f9a22,0,0.08,0.09,1,1.3,0.6));
+ chip.add(cyl(0.035,0.05,0.34,0x57a047,0,0.42,0.03,8));
+ g.add(chip);
+ const flesh=durianBelahV4();flesh.scale.setScalar(0.001);flesh.position.set(2.35,4.35,1.7);g.add(flesh);
+ const labFlesh=textPlane('DAGING TEBAL',2.0,0.52,'#fdf6e0','#b8860b',84);
+ labFlesh.position.set(2.35,3.3,1.75);g.add(labFlesh);
+ const miniFruit=durian(0.3);g.add(miniFruit);
  const lab1=textPlane('TUNAS BAWOR',2.15,0.55,'#fdf6e0','#2e5b26',88);
  lab1.position.set(-1.35,5.55,0.9);g.add(lab1);
  const lab2=textPlane('AKAR LOKAL KUAT',2.45,0.55,'#fdf6e0','#6b4a2a',80);
@@ -1413,10 +1486,39 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  for(let i=0;i<14;i++){const sp=sph(0.05,0xfff3b0);
   sp.material=new THREE.MeshBasicMaterial({color:0xfff3b0});g.add(sp);sparks.push(sp);}
  s.anim=(t)=>{
-  const wrapK=seg(t,0.35,1.3);
-  wrap.scale.setScalar(0.6+0.4*easeBack(wrapK));
+  // langkah 1: pisau menyayat kulit batang (kata "menyambungkannya" lt0,42)
+  const cut=seg(t,0.42,1.3);
+  knife.visible=t>0.3&&t<2.35;
+  knife.position.set(lerp(2.4,0.62,seg(t,0.3,0.55)),lerp(3.95,3.3,cut)+Math.sin(t*16)*0.035*cut*(1-cut),1.05);
+  knife.rotation.z=lerp(0.15,-0.55,cut);knife.rotation.y=-0.35;
+  flap.rotation.x=-1.15*seg(t,0.95,1.45)*(1-seg(t,2.05,2.4));
+  flap.position.z=0.74+0.3*seg(t,0.95,1.45)*(1-seg(t,2.05,2.4));
+  slit.visible=t>0.9;
+  // langkah 2: mata tunas Bawor disisipkan ke sayatan (kata "tunas" lt1,46)
+  const ins=seg(t,1.46,2.25);
+  chip.visible=t>1.35;
+  chip.position.set(lerp(2.5,0.08,easeIO(ins)),lerp(4.5,3.3,easeIO(ins))+Math.sin(ins*Math.PI)*0.35,lerp(1.3,0.8,easeIO(ins)));
+  chip.rotation.z=lerp(-0.5,0.08,ins);
+  chip.scale.setScalar(lerp(1.15,0.92,ins));
+  // langkah 3: plastik dililit mengikat sambungan (lt2,25-3,1)
+  const wrapK=seg(t,2.25,3.1);
+  wrap.visible=t>2.2;
+  wrap.scale.set(0.6+0.4*easeBack(wrapK),0.6+0.4*easeBack(wrapK),0.4+2.6*wrapK);
+  wrap.rotation.z=t*2.4*wrapK*(1-wrapK);
+  // daging tebal: belahan durian kuning muncul saat disebut (lt2,82)
+  const fk=easeBack(seg(t,2.78,3.2))*(1-seg(t,4.15,4.55));
+  flesh.scale.setScalar(Math.max(0.001,0.95*fk));flesh.rotation.y=Math.sin(t*1.8)*0.25;
+  labFlesh.scale.setScalar(Math.max(0.01,easeBack(seg(t,3.0,3.45))*(1-seg(t,4.15,4.55))));
+  // akar menjalar masuk tanah kering (kata "Akar" lt4,16)
+  const rootK=seg(t,4.16,6.3);
+  roots.scale.set(0.25+0.75*rootK,Math.max(0.03,rootK),1);
+  roots.position.y=0.15;
+  cracks.forEach((cr,i)=>{cr.scale.y=0.3+0.7*seg(t,5.2+i*0.07,6.0+i*0.07);});
+  moist.material.opacity=0.55*seg(t,5.9,6.7);
+  moist.scale.x=1.5*(0.5+0.5*seg(t,5.9,6.9));
   bud.material.emissiveIntensity=0.5+seg(t,1.3,1.8)*0.6+Math.sin(t*5)*0.3;
-  bud.scale.setScalar((0.5+0.5*easeBack(seg(t,1.3,1.9)))*(1+Math.sin(t*5)*0.08));
+  bud.visible=t>2.2;
+  bud.scale.setScalar((0.5+0.5*easeBack(seg(t,2.25,2.85)))*(1+Math.sin(t*5)*0.08));
   lab1.scale.setScalar(Math.max(0.01,easeBack(seg(t,1.35,1.85))));
   lab2.scale.setScalar(Math.max(0.01,easeBack(seg(t,4.05,4.55))));
   const rootGlow=seg(t,4.1,4.8)*(1-seg(t,6.9,7.6));
@@ -1427,9 +1529,14 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
    sp.position.set(0.66+Math.cos(a)*(0.55+ph*0.5),3.5+ph*1.5,0.3+Math.sin(a)*0.4);
    sp.scale.setScalar(Math.max(0.01,1-ph));});
   const grow=easeBack(seg(t,7.25,10.1));
-  sprout.scale.setScalar(Math.max(0.02,0.1+grow*0.78));
+  sprout.scale.setScalar(Math.max(0.02,0.1+grow*1.05));
   sprout.rotation.z=Math.sin(t*1.6)*0.035+Math.sin(t*3.1)*0.012;
   sprout.rotation.x=Math.sin(t*1.3)*0.02;
+  const mf=easeBack(seg(t,9.9,10.45));
+  miniFruit.visible=t>9.85;
+  miniFruit.scale.setScalar(Math.max(0.01,mf));
+  miniFruit.position.set(1.35,5.6+Math.sin(t*2.2)*0.06,1.0);
+  miniFruit.rotation.z=Math.sin(t*2.2)*0.12;
  };
 }
 // 4 kemarau
@@ -1457,6 +1564,12 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  for(let i=0;i<22;i++){const d=sph(0.06,0x7ec8f2);
   d.material=new THREE.MeshBasicMaterial({color:0x7ec8f2,transparent:true,opacity:0.9});
   d.scale.y=1.7;g.add(d);drops.push(d);}
+ const dayLabs=['HARI 1','HARI 4','HARI 7'].map((tx,i)=>{
+  const l=textPlane(tx,1.5,0.48,'#fdf6e0','#8a5a1e',88);
+  l.position.set(-2.55,5.6,-2);g.add(l);return l;});
+ const wet=sph(1.0,0x5a4630,2.5,0.06,-2.2,1.3,0.1,1.3);
+ wet.material=new THREE.MeshStandardMaterial({color:0x5a4630,roughness:0.35,transparent:true,opacity:0});
+ wet.castShadow=false;g.add(wet);
  const sweats=[];
  for(let i=0;i<3;i++){const d=sph(0.055,0xa8dcf5);
   d.material=new THREE.MeshBasicMaterial({color:0xa8dcf5});d.scale.y=1.6;g.add(d);sweats.push(d);}
@@ -1498,6 +1611,19 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
    d.position.set(x+0.55+ph*0.35,3.2-ph*0.8,1.55);
    d.scale.setScalar(Math.max(0.01,1-ph*0.6));});
   sunHalo.scale.setScalar(1+Math.sin(t*2.4)*0.05);
+  // setiap hari: matahari melintas + label hari berganti
+  const dayK=(t%2.45)/2.45;
+  sunM.position.x=lerp(-8,8,dayK);sunHalo.position.x=sunM.position.x;
+  sunM.position.y=7.2+Math.sin(dayK*Math.PI)*2.6;sunHalo.position.y=sunM.position.y;
+  dayLabs.forEach((l,i)=>{const on=t>1.6&&Math.floor((t-1.6)/1.9)===i;
+   l.visible=on;if(on)l.scale.setScalar(Math.max(0.01,easeBack(seg(t,1.6+i*1.9,1.95+i*1.9))));});
+  // pohon segar lagi setelah disiram: daun terangkat, tanah basah
+  const revive=seg(t,5.6,6.8);
+  yt.rotation.z=Math.sin(t*1.4)*0.02;yt.scale.setScalar(1+revive*0.06);
+  wet.material.opacity=0.75*seg(t,4.7,5.8);
+  wet.scale.set(1.3*(0.4+0.6*seg(t,4.7,6.0)),0.1,1.3*(0.4+0.6*seg(t,4.7,6.0)));
+  if(t>6.6){hero.userData.armR.rotation.z=lerp(hero.userData.armR.rotation.z,2.5,seg(t,6.6,7.0));
+   hero.userData.headG.rotation.x=lerp(hero.userData.headG.rotation.x,-0.12,seg(t,6.6,7.0));}
  };
 }
 // 5 pohon besar
@@ -1520,6 +1646,13 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   const d=durian(0.36);d.position.set(p[0],p[1],p[2]);g.add(d);});
  const dGround=durian(0.36);dGround.position.set(-0.95,0.42,2.9);g.add(dGround);
  const fallD=durian(0.32);g.add(fallD);
+ const yearLabs=['TAHUN 1','TAHUN 2','TAHUN 3'].map(tx=>{
+  const l=textPlane(tx,1.7,0.52,'#fdf6e0','#2e5b26',84);
+  l.position.set(3.1,5.9,-1.5);g.add(l);return l;});
+ const fallLeaves=[];
+ for(let i=0;i<16;i++){const lf=sph(0.09,i%3?0x6db354:0xd9a84a);
+  lf.material=new THREE.MeshBasicMaterial({color:i%3?0x6db354:0xd9a84a});
+  lf.scale.set(1.4,0.35,0.8);g.add(lf);fallLeaves.push(lf);}
  s.anim=(t)=>{
   driftClouds(cl,t);
   const grow=0.45+0.55*easeIO(seg(t,1.5,3.3));
@@ -1544,6 +1677,13 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
    fallD.position.set(-2.5,0.45+b*0.38,-1.6);
    fallD.scale.set(1+b*0.0,1-Math.sin(k*Math.PI*2)*0.12,1);}
   else fallD.visible=false;
+  yearLabs.forEach((l,i)=>{const on=t>0.25+i*1.05&&t<1.3+i*1.05;
+   l.visible=on;if(on)l.scale.setScalar(Math.max(0.01,easeBack(seg(t,0.25+i*1.05,0.6+i*1.05))));});
+  fallLeaves.forEach((lf,i)=>{
+   const ph=((t*0.35+i/16)%1);
+   lf.visible=t<4.6;
+   lf.position.set(-1.35+Math.sin(i*2.7+t)*1.9,5.6-ph*5.2,-2.4+Math.cos(i*1.9)*0.9);
+   lf.rotation.set(t*2+i,t*1.6+i*2,0);});
  };
 }
 // 6 panen rugi
@@ -1571,6 +1711,13 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  const halfD=durianBelahV4();halfD.scale.setScalar(0.58);halfD.rotation.x=-0.5;scoopProp.add(halfD);
  const spoon=cyl(0.03,0.03,0.55,0xb9c2cc,0.3,0.28,0.1,8);spoon.rotation.z=-0.7;scoopProp.add(spoon);
  scoopProp.position.set(1.55,0.95,2.15);scoopProp.visible=false;g.add(scoopProp);
+ const bills6=[moneyBill(),moneyBill(),moneyBill(),moneyBill()];bills6.forEach(b=>g.add(b));
+ const cart=gerobakV3();cart.scale.setScalar(0.62);cart.position.set(-3.4,0,2.9);cart.rotation.y=0.5;g.add(cart);
+ const soldD=[durian(0.33),durian(0.33),durian(0.33)];soldD.forEach(d=>g.add(d));
+ const pocketOutL=cone(0.16,0.34,0xffffff,1.18,1.05,2.0,4);pocketOutL.rotation.x=Math.PI;g.add(pocketOutL);
+ const pocketOutR=cone(0.16,0.34,0xffffff,1.92,1.05,2.0,4);pocketOutR.rotation.x=Math.PI;g.add(pocketOutR);
+ const passer=character({shirt:0x53a05a,stripe:0xffd94d,pants:0x6b4a2a,skin:0xa0683c});
+ passer.scale.setScalar(0.9);g.add(passer);passer.userData.setExpr('flat');
  s.anim=(t)=>{
   driftClouds(cl,t);
   const sad=seg(t,7.55,8.15);
@@ -1588,9 +1735,45 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   scoopProp.rotation.z=Math.sin(t*7.5)*0.1*scoop;
   hero.rotation.z=Math.sin(t*1.4)*0.025;
   hero.position.y=Math.abs(Math.sin(t*1.4))*0.012;
-  buyer.position.x=-2.5+Math.sin(t*0.7)*0.25;
-  poseWalk(buyer,t,4.6,0.4);
-  buyer.userData.headG.rotation.y=Math.sin(t*1.9)*0.15;
+  // "terjual": pembeli membayar, durian dimuat ke gerobak, gerobak pergi
+  const pay6=seg(t,0.8,1.45),load6=seg(t,1.0,1.9),leave6=seg(t,1.9,3.4);
+  buyer.position.x=lerp(-2.5,-6.5,easeIO(leave6));
+  buyer.position.z=lerp(2.6,3.1,leave6);
+  buyer.rotation.y=lerp(2.7,-1.35,leave6);
+  if(leave6>0.02&&leave6<0.98)poseWalk(buyer,t,6.0,0.85);else poseWalk(buyer,t,4.6,0.35);
+  buyer.userData.armR.rotation.x=lerp(0,-1.2,pay6*(1-leave6));
+  buyer.userData.headG.rotation.y=Math.sin(t*1.9)*0.12;
+  cart.position.x=lerp(-3.4,-7.6,easeIO(leave6));
+  soldD.forEach((d,i)=>{
+   const dk=seg(t,1.0+i*0.22,1.75+i*0.22);
+   d.visible=t>0.95;
+   d.position.set(lerp(-1.6+i*0.8,cart.position.x-0.3+i*0.45,easeIO(dk)),
+    lerp(1.55,1.25,easeIO(dk))+Math.sin(dk*Math.PI)*0.8,lerp(-1.7,2.95,easeIO(dk)));
+   d.rotation.z=dk*2.2;});
+  bills6.forEach((b,i)=>{
+   const inHand=t>3.4&&t<7.7;
+   b.visible=(t>0.75&&t<1.7)||inHand;
+   if(inHand){ // Dimas menghitung uang hasil vs modal
+    b.position.set(1.55+Math.sin(i*1.5+t*2)*0.34,1.62+Math.abs(Math.sin(t*5+i*1.4))*0.12,2.35);
+    b.rotation.set(0.4,i*0.7+Math.sin(t*5+i)*0.25,0.2);}
+   else{const bk=seg(t,0.8+i*0.08,1.45+i*0.08);
+    b.position.set(lerp(-1.9,1.35,easeIO(bk)),1.8+Math.sin(bk*Math.PI)*0.5+i*0.06,lerp(2.4,2.1,easeIO(bk)));
+    b.rotation.set(Math.sin(t*6+i)*0.4,t*2+i,0.3);}});
+  if(t>3.4&&t<7.7){hero.userData.armL.rotation.x=-1.05+Math.sin(t*5)*0.22;
+   hero.userData.armR.rotation.x=-1.05-Math.sin(t*5)*0.22;
+   hero.userData.headG.rotation.x=0.34;}
+  // rugi: kantong dibalik keluar, kosong
+  const pk=easeBack(seg(t,7.85,8.35));
+  pocketOutL.visible=pocketOutR.visible=t>7.8&&t<9.9;
+  pocketOutL.scale.setScalar(Math.max(0.01,pk));pocketOutR.scale.setScalar(Math.max(0.01,pk));
+  // sisa buah tak laku: orang lewat menggeleng, tidak membeli
+  const passK=seg(t,8.55,10.1);
+  passer.visible=t>8.5&&t<10.15;
+  passer.position.set(lerp(-4.3,4.8,easeIO(passK)),0,2.95);passer.scale.setScalar(0.98);
+  passer.rotation.y=1.35;
+  if(passK>0.02&&passK<0.98)poseWalk(passer,t,6.2,0.85);
+  passer.userData.headG.rotation.y=Math.sin(t*7)*0.4*seg(t,8.9,9.2)*(1-seg(t,9.6,9.95));
+  passer.userData.armR.rotation.x=-0.6*seg(t,8.9,9.2)*(1-seg(t,9.6,9.95));
  };
 }
 // 7 es durian
@@ -1629,6 +1812,8 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   cu.userData.setExpr(i%2?'big':'smile',-0.1,0.73);
   g.add(cu);return cu;
  });
+ const hc0=cup(0,0,0);hc0.scale.setScalar(0.9);g.add(hc0);
+ const bill7=moneyBill();g.add(bill7);
  const hc1=cup(0,0,0);hc1.scale.setScalar(0.9);g.add(hc1);
  const hc2=cup(0,0,0);hc2.scale.setScalar(0.9);g.add(hc2);
  s.anim=(t)=>{
@@ -1653,6 +1838,14 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
     cu.userData.legR.rotation.x=-Math.sin(t*4.6+i)*0.15;}
    cu.userData.headG.rotation.x=-0.1+Math.sin(t*2.3+i)*0.04;
   });
+  // dijual: cup diserahkan ke pembeli pertama, uang diterima Dimas
+  const handK=seg(t,1.0,1.85);
+  hc0.visible=t>0.9;
+  hc0.position.set(lerp(-1.7,-0.15,easeIO(handK)),lerp(1.9,1.6,easeIO(handK))+Math.sin(handK*Math.PI)*0.3,lerp(-0.7,1.05,easeIO(handK)));
+  const bk7=seg(t,1.85,2.5);
+  bill7.visible=t>1.8&&t<2.75;
+  bill7.position.set(lerp(-0.15,-1.85,easeIO(bk7)),1.75+Math.sin(bk7*Math.PI)*0.4,lerp(1.05,-0.6,easeIO(bk7)));
+  bill7.rotation.set(0.3,t*2.4,0.25);
   hc1.visible=t>5.1;hc2.visible=t>5.35;
   hc1.position.set(custs[1].position.x+0.55,1.55+custs[1].position.y,custs[1].position.z-0.25);
   hc1.rotation.z=Math.sin(t*4.6)*0.12;
@@ -1682,6 +1875,15 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
  const friend=character({shirt:0x3f7fbf,stripe:0xffffff,pants:0x444455,skin:0xb57748});
  friend.scale.setScalar(0.9);g.add(friend);
  friend.userData.setExpr('big',-0.2,0.75);
+ const dealer=character({shirt:0x8a5fc0,stripe:0xffffff,pants:0x333344,skin:0xa0683c});
+ dealer.position.set(1.55,0,-0.15);dealer.rotation.y=-0.5;dealer.scale.setScalar(0.92);g.add(dealer);
+ dealer.userData.setExpr('smile');
+ const bills8=[moneyBill(),moneyBill(),moneyBill()];bills8.forEach(b=>g.add(b));
+ const keyG=new THREE.Group();
+ const kr=new THREE.Mesh(new THREE.TorusGeometry(0.11,0.03,8,20),M(0xd9b23c,0.35));keyG.add(kr);
+ keyG.add(box(0.05,0.3,0.03,0xd9b23c,0,-0.24,0));
+ keyG.add(box(0.12,0.05,0.03,0xd9b23c,0.05,-0.36,0));
+ g.add(keyG);
  const dusts=[];
  for(let i=0;i<10;i++){const d=sph(0.16,0xd9c9a8);
   d.material=new THREE.MeshBasicMaterial({color:0xd9c9a8,transparent:true,opacity:0.5});
@@ -1724,6 +1926,25 @@ function swayTrees(t){ALLTREES.forEach((tr,i)=>{
   friend.userData.armR.rotation.z=lerp(2.4,2.85,friendHop)+Math.sin(t*5.4)*0.42;
   friend.userData.armL.rotation.x=lerp(0,-0.85,friendHop);
   friend.userData.headG.rotation.y=lerp(0,0.3,friendHop);
+  // membeli motor: Dimas membayar dealer, menerima kunci, jabat tangan
+  const pay8=seg(t,4.6,5.15);
+  bills8.forEach((b,i)=>{
+   b.visible=t>4.55&&t<5.45;
+   const bk=seg(t,4.6+i*0.08,5.15+i*0.08);
+   b.position.set(lerp(-1.25,1.45,easeIO(bk)),1.85+Math.sin(bk*Math.PI)*0.45+i*0.07,lerp(1.95,1.0,easeIO(bk)));
+   b.rotation.set(Math.sin(t*6+i)*0.4,t*2.2+i,0.3);});
+  dealer.visible=t<6.4;
+  dealer.position.x=lerp(1.55,4.6,seg(t,5.6,6.4));
+  dealer.userData.armR.rotation.x=lerp(-0.3,-1.15,pay8);
+  dealer.userData.headG.rotation.x=Math.sin(t*5)*0.09*seg(t,5.15,5.4)*(1-seg(t,5.7,6.0));
+  const keyK=seg(t,5.15,5.6);
+  keyG.visible=t>5.1&&t<6.3;
+  keyG.position.set(lerp(1.45,-0.55,easeIO(keyK)),lerp(1.9,1.75,easeIO(keyK))+Math.sin(keyK*Math.PI)*0.3,lerp(1.0,1.95,easeIO(keyK)));
+  keyG.rotation.z=Math.sin(t*6)*0.3;
+  // teman yang dulu mengejek: menunjuk tertawa, lalu jempol saat dibonceng
+  const mock=seg(t,5.15,5.45)*(1-friendHop);
+  friend.userData.armL.rotation.x=lerp(friend.userData.armL.rotation.x,-1.35,mock);
+  friend.userData.headG.rotation.z=Math.sin(t*8)*0.1*mock;
   dusts.forEach((d,i)=>{
    const ph=((t*1.6+i/10)%1);
    d.visible=t>6.3;
