@@ -4,7 +4,7 @@
 import puppeteer from 'puppeteer-core';
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const here=path.dirname(fileURLToPath(import.meta.url));
-const FPS=30, TOTAL=1897;
+const FPS=30, TOTAL=1760;
 const OUT=process.argv[4]||'frames';
 const rawStart=parseInt(process.argv[5]||'0'), rawEnd=parseInt(process.argv[6]||'1012');
 const START=Math.round(rawStart*TOTAL/1012), END=Math.round(rawEnd*TOTAL/1012);
@@ -14,7 +14,7 @@ args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swi
 const page=await browser.newPage();
 await page.setViewport({width:540,height:960,deviceScaleFactor:1});
 page.on('pageerror',e=>console.log('[pageerror]',e.message));
-await page.goto('file://'+path.join(here,'scene-v4.html'),{waitUntil:'load',timeout:60000});
+await page.goto('file://'+path.join(here,'scene-warung.html'),{waitUntil:'load',timeout:60000});
 await page.waitForFunction('window.ready===true',{timeout:60000});
 await new Promise(r=>setTimeout(r,800));
 const t0=Date.now();
