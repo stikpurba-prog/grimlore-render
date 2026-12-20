@@ -13,7 +13,7 @@ args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swi
 const page=await browser.newPage();
 await page.setViewport({width:1080,height:1080,deviceScaleFactor:1});
 page.on('pageerror',e=>console.log('[pageerror]',e.message));
-await page.goto('file://'+path.join(here,'bangunan-saja.html'),{waitUntil:'load',timeout:120000});
+await page.goto('file://'+path.join(here,'interior-saja.html'),{waitUntil:'load',timeout:120000});
 await page.waitForFunction('window.ready===true',{timeout:120000});
 await new Promise(r=>setTimeout(r,800));
 await page.evaluate(()=>window.renderFrame());
@@ -21,4 +21,4 @@ const first=path.join(OUT,`f${String(START).padStart(5,'0')}.jpg`);
 await page.screenshot({path:first,type:'jpeg',quality:95});
 for(let f=START+1;f<END;f++) fs.copyFileSync(first,path.join(OUT,`f${String(f).padStart(5,'0')}.jpg`));
 await browser.close();
-console.log('DONE bangunan saja',END-START,'frames');
+console.log('DONE interior saja',END-START,'frames');
