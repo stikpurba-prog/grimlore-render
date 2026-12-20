@@ -4,6 +4,7 @@ import { clamp01, clamp, lerp, smooth, smoother, easeIO, easeOut, easeOutBack,
 import { buildDimasV15, buildCharacter, CAST } from './rig-karakter-v15.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { BANGUNAN_B64 } from './bangunan-data.js';
+import { TOOLS_B64 } from './tools-data.js'; // Flora (pohon) + Sky (langit) Rama Nararya MIT
 
 // ===== TUKANG CUKUR GRATIS, KOK BISA KAYA? — raw preview tanpa VO =====
 // Script user verbatim (naskah-dari-bos.txt). TANPA teks narasi/subtitle:
@@ -72,7 +73,8 @@ const g = new THREE.Group(); scene.add(g);
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 256; const c2 = cv.getContext('2d');
   const gr = c2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#1478c8'); gr.addColorStop(0.55, '#5fc2f2'); gr.addColorStop(1, '#d8f4ff');
   c2.fillStyle = gr; c2.fillRect(0, 0, 16, 256);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const t = new THREE.TextureLoader().load('data:image/png;base64,' + TOOLS_B64['sky-siang']); // Sky siang_tropis
+  t.colorSpace = THREE.SRGBColorSpace;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false }));
   g.add(dome);
 }
@@ -218,7 +220,7 @@ const buildingsReady = Promise.all([
 ]).then(([tonoGltf, bayuGltf, warungGltf, rumahGltf]) => {
   // MAP: warung kopi kiri, rumah kanan, perumahan belakang - semua berjarak, tidak dempet
   const mapPlaces = [
-    [warungGltf, -15.6, -3.3, 0, 1], [rumahGltf, 15.6, -3.5, 0, 1],
+    [warungGltf, -19.4, -3.6, 0, 1.24], [rumahGltf, 19.4, -3.8, 0, 1.24],
   ];
   mapPlaces.forEach(([gt, cx, cz, ry, sc]) => {
     const b = gt.scene; b.position.set(cx, 0, cz); b.rotation.y = ry; b.scale.setScalar(sc);
@@ -227,8 +229,8 @@ const buildingsReady = Promise.all([
       if (mn === 'kaca') { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; o.castShadow = false; } });
     g.add(b);
   });
-  [[tonoGltf, -5.0], [bayuGltf, 5.0]].forEach(([gt, cx]) => {
-    const b = gt.scene; b.position.set(cx, 0, -3.4); b.scale.set(1.15, 1, 1.1);
+  [[tonoGltf, -6.1], [bayuGltf, 6.1]].forEach(([gt, cx]) => {
+    const b = gt.scene; b.position.set(cx, 0, -3.4); b.scale.set(1.42, 1.24, 1.34); // v5 DIPERBESAR SUNGGUHAN: 9.66 lebar x 8.31 dalam x 9.30 tinggi (v4 7.82x6.82x7.50)
     b.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true;
@@ -241,19 +243,19 @@ const buildingsReady = Promise.all([
   });
 });
 // teks papan nama di atas panel papan Sculta (teks dunia cerita, bukan narasi)
-[-5.0, 5.0].forEach(cx => {
-  const pl = new THREE.PointLight(0xfff1d6, 55, 17, 1.7); pl.position.set(cx, 5.2, -2.6); g.add(pl);
-  const pl2 = new THREE.PointLight(0xffffff, 26, 13, 1.7); pl2.position.set(cx, 3.4, 0.8); g.add(pl2);
+[-6.1, 6.1].forEach(cx => {
+  const pl = new THREE.PointLight(0xfff1d6, 55, 17, 1.7); pl.position.set(cx, 6.4, -2.6); g.add(pl);
+  const pl2 = new THREE.PointLight(0xffffff, 26, 13, 1.7); pl2.position.set(cx, 4.1, 1.4); g.add(pl2);
 });
-[-5.0, 5.0].forEach(cx => {
-  const shine = box(0.5, 2.2, 0.02, 0xffffff, cx - 1.1, 3.05, -6.35, 0.1);
+[-6.1, 6.1].forEach(cx => {
+  const shine = box(0.6, 2.7, 0.02, 0xffffff, cx - 1.35, 3.8, -7.15, 0.1);
   shine.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
   shine.rotation.z = 0.3; shine.castShadow = false; g.add(shine);
 });
-const signTono = textBoard(6.3, 1.25, [{ text: 'BARBER PAK TONO', size: 150, color: '#fff8ea' }], { bg: '#7a3b26' });
-signTono.position.set(-5.0, 5.88, 0.5); g.add(signTono);
-const signBayu = textBoard(6.3, 1.25, [{ text: 'BARBER BAYU', size: 165, color: '#ffffff' }], { bg: '#14705f' });
-signBayu.position.set(5.0, 5.88, 0.5); g.add(signBayu);
+const signTono = textBoard(7.9, 1.55, [{ text: 'BARBER PAK TONO', size: 150, color: '#fff8ea' }], { bg: '#7a3b26' });
+signTono.position.set(-6.1, 7.29, 1.38); g.add(signTono);
+const signBayu = textBoard(7.9, 1.55, [{ text: 'BARBER BAYU', size: 165, color: '#ffffff' }], { bg: '#14705f' });
+signBayu.position.set(6.1, 7.29, 1.38); g.add(signBayu);
 // papan harga Tono (di dunia cerita)
 const tonoPrice = textBoard(2.1, 1.3, [
   { text: 'CUKUR', size: 150, color: '#7a3b26' },
@@ -273,8 +275,8 @@ gratisBoard.add(box(2.72, 1.67, 0.09, 0x8d6e63, 0, 2.15, -0.07, 0.8));
 const gratisCover = box(2.8, 1.75, 0.05, 0x78909c, 0, 2.15, 0.06, 0.85); gratisBoard.add(gratisCover);
 
 // ===== MAP LINGKUNGAN (dibangun dulu, adegan di dalamnya) =====
-const signWarung = textBoard(4.4, 0.95, [{ text: 'WARUNG KOPI', size: 170, color: '#fff3d6' }], { bg: '#73381f' });
-signWarung.position.set(-15.6, 4.65, -0.55); g.add(signWarung);
+const signWarung = textBoard(5.5, 1.18, [{ text: 'WARUNG KOPI', size: 170, color: '#fff3d6' }], { bg: '#73381f' });
+signWarung.position.set(-19.4, 5.75, -0.2); g.add(signWarung);
 function rumahBelakang(x, z, wall, roofC, sc = 1, ry = 0) {
   const h = new THREE.Group(); h.position.set(x, 0, z); h.scale.setScalar(sc); h.rotation.y = ry;
   h.add(box(6.2, 4.4, 5.0, wall, 0, 2.2, 0, 0.92));
@@ -285,11 +287,11 @@ function rumahBelakang(x, z, wall, roofC, sc = 1, ry = 0) {
   [-0.2, 1.6].forEach(wx => { h.add(box(1.25, 1.45, 0.1, 0xbfe3f5, wx, 2.7, 2.53, 0.3)); h.add(box(1.4, 0.14, 0.14, 0xf5f0e2, wx, 3.48, 2.55, 0.8)); });
   g.add(h); return h;
 }
-rumahBelakang(-17, -13.5, 0xf2e3c2, 0xa03c28, 1.1, 0.12);
-rumahBelakang(-6.5, -15, 0xd8ecf7, 0x7a4a3a, 1.2, -0.05);
-rumahBelakang(6.5, -15.5, 0xf7dcc8, 0x8a5a33, 1.15, 0.06);
-rumahBelakang(17.5, -13.5, 0xe4f0d8, 0x5e7a4a, 1.1, -0.12);
-rumahBelakang(0, -19, 0xfff2d8, 0x9c4a2e, 1.35, 0);
+rumahBelakang(-20, -15, 0xf2e3c2, 0xa03c28, 1.32, 0.12);
+rumahBelakang(-7.5, -17, 0xd8ecf7, 0x7a4a3a, 1.44, -0.05);
+rumahBelakang(7.5, -17.5, 0xf7dcc8, 0x8a5a33, 1.38, 0.06);
+rumahBelakang(20.5, -15, 0xe4f0d8, 0x5e7a4a, 1.32, -0.12);
+rumahBelakang(0, -21, 0xfff2d8, 0x9c4a2e, 1.6, 0);
 function lampuJalan(x, z) {
   const l = new THREE.Group(); l.position.set(x, 0, z);
   l.add(cyl(0.07, 0.1, 4.6, 0x455a64, 0, 2.3, 0, 12));
@@ -347,6 +349,7 @@ function tanamanDaun(x, z, s = 1) {
 barberPole(-9.7, 1.4).scale.setScalar(1.3); barberPole(9.7, 1.4).scale.setScalar(1.3);
 barberChair(-5.63, -3.6, 0x8e3b2f).scale.setScalar(1.12);
 barberChair(4.37, -3.6, 0x14705f).scale.setScalar(1.12);
+barberChair(7.6, -1.72, 0x14705f).scale.setScalar(1.12); // kursi cuci: pelanggan DUDUK di sini, wastafel di belakang kepalanya
 // rak pomade Bayu + label harga
 const shelf = new THREE.Group(); shelf.position.set(6.45, 0, -6.05); g.add(shelf);
 
@@ -479,7 +482,7 @@ const ARM = {
     ? { x: -0.8 + Math.sin(t * 7.5) * 0.1, z: 0.22, e: 1.1, ez: -0.4 }
     : { x: -0.78, z: -0.24, e: 1.12, ez: 0.42 },
   sweep: (s, t) => ({ x: -0.72 + Math.sin(t * 2.6) * 0.22, z: (s > 0 ? 0.12 : -0.34), e: s > 0 ? 0.55 : 0.95, ez: -0.2 * s }),
-  wash: (s, t) => ({ x: -1.38 + Math.sin(t * 8.2 + (s > 0 ? 0 : Math.PI)) * 0.14, z: 0.36 * s, e: 0.62 + Math.cos(t * 8.2 + s) * 0.18, ez: -0.42 * s }),
+  wash: (s, t) => ({ x: -1.72 + Math.sin(t * 8.2 + (s > 0 ? 0 : Math.PI)) * 0.14, z: 0.36 * s, e: 0.62 + Math.cos(t * 8.2 + s) * 0.18, ez: -0.42 * s }),
   peek: s => s > 0 ? { x: -2.15, z: 0.3, e: 0.85, ez: -0.3 } : { x: -0.55, z: -0.4, e: 0.7, ez: 0.3 },
   scratch: s => s > 0 ? { x: -2.5, z: 0.42, e: 1.5, ez: -0.5 } : { x: -0.12, z: -0.14, e: 0.42, ez: 0.08 },
   thumbs: s => s > 0 ? { x: -1.15, z: 0.3, e: 0.5, ez: -0.15 } : { x: -0.35, z: -0.34, e: 1.0, ez: 0.4 },
@@ -630,25 +633,25 @@ const broom = new THREE.Group(); broom.visible = false; g.add(broom);
 function cape(x, z, color) {
   const c = new THREE.Group(); c.position.set(x, 0.18, z);
   const pts = [];
-  [[0.30,2.06],[0.42,1.92],[0.55,1.68],[0.70,1.38],[0.82,1.08],[0.90,0.82]].forEach(p=>pts.push(new THREE.Vector2(p[0],p[1])));
+  [[0.29,2.02],[0.38,1.88],[0.46,1.66],[0.52,1.42],[0.56,1.18],[0.57,1.04]].forEach(p=>pts.push(new THREE.Vector2(p[0],p[1])));
   const drape = new THREE.Mesh(new THREE.LatheGeometry(pts, 26),
     new THREE.MeshStandardMaterial({ color, roughness: 0.88, side: THREE.DoubleSide }));
-  drape.scale.z = 0.84; drape.castShadow = true; drape.receiveShadow = true; c.add(drape);
+  drape.scale.z = 0.72; drape.castShadow = true; drape.receiveShadow = true; c.add(drape);
   // lipatan kain vertikal halus
   for (let i = 0; i < 7; i++) {
     const a = -0.9 + i * 0.3;
-    const fold = cap3(0.035, 0.95, color, Math.sin(a) * 0.72, 1.32, Math.cos(a) * 0.60);
+    const fold = cap3(0.03, 0.72, color, Math.sin(a) * 0.55, 1.42, Math.cos(a) * 0.42);
     fold.rotation.z = Math.sin(a) * 0.32; fold.rotation.x = -Math.cos(a) * 0.18; c.add(fold);
   }
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.09, 10, 24), M(0xf5f5f5, 0.8));
   collar.position.set(0, 2.04, 0.02); collar.rotation.x = Math.PI / 2; collar.castShadow = true; c.add(collar);
-  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.045, 8, 28), M(0xffffff, 0.85));
-  hem.position.y = 0.84; hem.rotation.x = Math.PI / 2; hem.scale.y = 0.84; c.add(hem);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.04, 8, 28), M(0xffffff, 0.85));
+  hem.position.y = 1.03; hem.rotation.x = Math.PI / 2; hem.scale.set(0.74, 0.54, 1); c.add(hem);
   g.add(c); return c;
 }
 const capeTono = cape(-5.63, -3.57, 0x546e7a);
-const capeBayu = cape(4.37, -3.57, 0x26a69a);
-const capeWash = cape(7.6, -1.72, 0x26a69a); capeWash.visible = false;
+const capeBayu = cape(4.37, -3.57, 0x37474f);
+const capeWash = cape(7.6, -1.72, 0x37474f); capeWash.visible = false;
 const foamHead = new THREE.Group(); foamHead.visible = false; g.add(foamHead);
 for (let i = 0; i < 20; i++) { const a = rnd() * Math.PI * 2, rr = rnd() * 0.3; const b = sph(0.07 + rnd() * 0.07, 0xffffff, Math.cos(a) * rr, 0.16 + rnd() * 0.2 - rr * 0.35, Math.sin(a) * rr - 0.16); b.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }); foamHead.add(b); }
 
@@ -660,7 +663,7 @@ for (let i = 0; i < 20; i++) { const a = rnd() * Math.PI * 2, rr = rnd() * 0.3; 
 // 53-57 Tono andalkan Rp20.000 · 57-62 sebulan, pelanggan pindah · 62-68 penutup
 const bayuPath = pathFn([[0, 5.55, -3.45], [6.2, 5.55, -3.45], [11, 4.65, 1.95], [11.4, 4.65, 1.95],
   [16, 5.55, -3.45], [28.5, 5.55, -3.45], [31, 5.0, -0.5], [34.5, 2.0, 1.9], [39.5, 2.0, 1.9],
-  [44.8, 5.0, -3.3], [48, 5.0, -3.3], [49.8, 6.45, -2.05], [53.2, 6.45, -2.05],
+  [44.8, 5.0, -3.3], [48, 5.0, -3.3], [49.8, 6.55, -1.35], [53.2, 6.55, -1.35],
   [54.6, 5.55, -3.45], [59.5, 5.55, -3.45], [64, 8.0, 1.6], [68, 8.0, 1.6]]);
 const bayuMotion = actorMotion(bayuPath, [[0, -1.45], [6.2, -1.45], [11, 0.3], [11.4, 0.55],
   [16, -1.45], [29, -1.45], [31, -0.2], [34.5, -0.55], [37, -0.35], [38.5, 0.55], [40, -0.3], [42, -0.3],
@@ -799,8 +802,8 @@ const custVisible = [
 
 // ---------- kamera per adegan (cut antar kalimat, dolly/pan hidup di dalam) ----------
 const SHOTS = [
-  [0, 3, [0, 4.5, 31], [0.8, 4.2, 28.5], [0, 3.0, -2], [0, 2.9, -2]],
-  [3, 7.5, [-0.4, 2.7, 2.4], [-1.1, 2.6, 1.8], [-5.2, 1.85, -3.5], [-5.3, 1.8, -3.55]],
+  [0, 3, [0, 5.2, 34], [0.8, 5.0, 32], [0, 3.4, -2], [0, 3.3, -2]],
+  [3, 7.5, [0.6, 3.0, 7.5], [-0.2, 2.9, 6.8], [-5.4, 1.7, -3.5], [-5.5, 1.65, -3.55]],
   [7.5, 12, [0.2, 3.0, 9.5], [1.0, 2.9, 8.6], [5.4, 2.0, 0.6], [5.5, 1.95, 0.8]],
   [12, 13.5, [-5.8, 2.6, 6.4], [-5.2, 2.55, 5.6], [-2.0, 1.95, 1.5], [-2.0, 1.9, 1.5]],
   [13.5, 18, [3.6, 3.0, 10.0], [2.8, 2.9, 9.0], [-1.6, 1.9, 0.9], [-1.7, 1.85, 0.8]],
@@ -810,12 +813,12 @@ const SHOTS = [
   [30.5, 34, [0.8, 2.65, 8.6], [1.1, 2.6, 7.9], [1.2, 1.9, 1.9], [1.25, 1.85, 1.9]],
   [34, 35.8, [0.2, 2.55, 7.2], [0.5, 2.5, 6.6], [1.55, 1.8, 1.9], [1.57, 1.78, 1.9]],
   [35.8, 42, [8.6, 3.0, 9.2], [7.8, 2.9, 8.4], [1.4, 1.95, 1.2], [1.45, 1.9, 1.0]],
-  [42, 48, [9.2, 3.05, 3.0], [8.6, 2.95, 2.4], [5.7, 2.05, -3.7], [5.75, 2.0, -3.75]],
-  [48, 53, [8.6, 3.3, 2.4], [8.3, 3.2, 1.9], [6.8, 1.85, -2.4], [6.85, 1.8, -2.45]],
+  [42, 48, [10.6, 3.2, 4.6], [10.0, 3.1, 4.0], [5.9, 1.9, -3.7], [5.95, 1.85, -3.75]],
+  [48, 53, [10.8, 3.0, 4.8], [10.4, 2.9, 4.3], [7.0, 1.5, -1.9], [7.05, 1.45, -1.95]],
   [53, 57, [-1.4, 2.9, 8.6], [-2.0, 2.8, 7.9], [-4.6, 1.85, -1.2], [-4.7, 1.8, -1.0]],
-  [57, 62, [-1.2, 4.2, 25.5], [-0.2, 4.0, 23.5], [0.4, 2.9, -1.2], [0.6, 2.85, -1.2]],
+  [57, 62, [-1.2, 5.0, 32], [-0.2, 4.8, 30], [0.4, 3.3, -1.2], [0.6, 3.25, -1.2]],
   [62, 65, [8.0, 2.7, 8.8], [8.0, 2.65, 8.0], [8.0, 1.9, 1.5], [8.0, 1.85, 1.6]],
-  [65, 68.01, [0, 4.5, 30], [-0.7, 4.3, 27.5], [0, 3.0, -2], [0, 2.95, -2]],
+  [65, 68.01, [0, 5.2, 34], [-0.7, 5.0, 32], [0, 3.4, -2], [0, 3.35, -2]],
 ];
 function cameraAt(t) {
   let sh = SHOTS[SHOTS.length - 1];
@@ -835,7 +838,15 @@ window.__dbg = {};
 const _v = new THREE.Vector3();
 function handWorld(a, side) { return (side > 0 ? a.u.armR : a.u.armL).handAnchor.getWorldPosition(new THREE.Vector3()); }
 
+const KOSONGAN = _q.get('kosongan') === '1';
 window.renderFrame = function (t) {
+  if (KOSONGAN) {
+    bayu.root.visible = tono.root.visible = false;
+    cust.forEach(a => { a.root.visible = false; a.blob.visible = false; });
+    [capeTono, capeBayu, capeWash, foam, foamHead, notebook, jarHand, jarHand2, money1, money2, moneyTono, broom, clipperBayu, clipperTono].forEach(o => o.visible = false);
+    camera.position.set(0, 3.4, 39); camera.lookAt(0, 4.6, -2);
+    renderer.render(scene, camera); return;
+  }
   t = clamp(t, 0, TOTAL - 0.001);
   bayu.root.visible = true; tono.root.visible = true;
   applyPose(bayu, t, bayuPose(t));
@@ -854,7 +865,7 @@ window.renderFrame = function (t) {
   capeWash.visible = t >= 47.5 && t < 53;
   foam.visible = t >= 50 && t < 53.2;
   foamHead.visible = foam.visible;
-  if (foamHead.visible) foamHead.position.set(7.6, 2.28 + Math.sin(t * 8.2) * 0.03, -1.88); foamHead.scale.setScalar(1.35);
+  if (foamHead.visible) foamHead.position.set(7.6, 2.52 + Math.sin(t * 8.2) * 0.02, -2.08); foamHead.scale.setScalar(0.9);
   if (foam.visible) { const s = 0.85 + Math.sin(t * 6) * 0.1; foam.scale.set(s, 0.9 + Math.sin(t * 8.2) * 0.14, s); }
   // buku catatan nempel tangan Bayu
   notebook.visible = t >= 34.5 && t < 42.4; notebook.scale.setScalar(1.4);
@@ -956,4 +967,17 @@ window.renderFrameData = function (t) {
   window.renderFrame(t);
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 };
-buildingsReady.then(() => { window.ready = true; });
+const floraReady = Promise.all([glbFromB64Tools('flora-mangga'), glbFromB64Tools('flora-beringin')]).then(([mangga, beringin]) => {
+  [[mangga, 0, -2.2, 0.62], [beringin, -13.2, -0.6, 0.55], [mangga, 13.2, -0.6, 0.55]].forEach(([gt, x, z, sc], i) => {
+    const tr = i === 2 ? gt.scene.clone(true) : gt.scene;
+    tr.position.set(x, 0.18, z); tr.scale.setScalar(sc); tr.rotation.y = i * 1.7;
+    tr.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.add(tr);
+  });
+}).catch(e => console.error('flora', e));
+function glbFromB64Tools(name) {
+  const bin = atob(TOOLS_B64[name]); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return gltfLoader.parseAsync(bytes.buffer, '');
+}
+Promise.all([buildingsReady, floraReady]).then(() => { window.ready = true; });
