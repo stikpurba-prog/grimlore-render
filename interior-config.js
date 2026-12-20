@@ -1,1 +1,1 @@
-export const ITEM='03-rak-produk';
+export const ITEM='04-counter-kasir';
