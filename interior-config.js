@@ -1,1 +1,1 @@
-export const ITEM='07-wastafel-cuci-rambut';
+export const ITEM='08-tiang-barber-pole';
