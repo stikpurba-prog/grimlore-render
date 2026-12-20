@@ -15,24 +15,28 @@ const SCALE = parseFloat(_q.get('scale') || '1');
 const W = Math.round(540 * SCALE), H = Math.round(960 * SCALE), TOTAL = 68;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(W, H); renderer.shadowMap.enabled = _q.get('shadow') !== '0'; renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.22;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.3;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe8f7, 48, 110);
 const camera = new THREE.PerspectiveCamera(52, W / H, 0.1, 200);
-const sun = new THREE.DirectionalLight(0xfff2d8, 3.9); sun.position.set(9, 12, 9); sun.castShadow = true;
+const sun = new THREE.DirectionalLight(0xfff0d0, 4.25); sun.position.set(9, 12, 9); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4;
 sun.shadow.camera.left = -20; sun.shadow.camera.right = 20; sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20;
 sun.shadow.bias = -0.0004; scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xcfeaff, 0xe8d9b8, 1.5));
-scene.add(new THREE.AmbientLight(0xffffff, 0.32));
-const fill = new THREE.DirectionalLight(0xeaf6ff, 1.0); fill.position.set(-7, 5, 10); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xbfe6ff, 0xf0dcb0, 1.7));
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const fill = new THREE.DirectionalLight(0xeaf6ff, 1.2); fill.position.set(-7, 5, 10); scene.add(fill);
 
 
 let seed = 23; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const _mat = new Map();
-const M = (c, r = 0.74) => { const k = c + '|' + r; if (!_mat.has(k)) _mat.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: Math.min(r, 0.82), metalness: 0 })); return _mat.get(k); };
+const M = (c, r = 0.74) => { const k = c + '|' + r;
+  if (!_mat.has(k)) { const col = new THREE.Color(c); const hsl = {}; col.getHSL(hsl);
+    col.setHSL(hsl.h, Math.min(1, hsl.s * 1.32 + 0.04), Math.min(0.72, Math.max(0.08, hsl.l * 1.02)));
+    _mat.set(k, new THREE.MeshStandardMaterial({ color: col, roughness: Math.min(r, 0.82), metalness: 0 })); }
+  return _mat.get(k); };
 function mesh(geo, c, x = 0, y = 0, z = 0, r = 0.74) { const m = new THREE.Mesh(geo, M(c, r)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; }
 const _geo = new Map(); const G = (k, make) => { if (!_geo.has(k)) _geo.set(k, make()); return _geo.get(k); };
 const sph = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = mesh(G(`s${r}`, () => new THREE.SphereGeometry(r, 14, 10)), c, x, y, z); m.scale.set(sx, sy, sz); return m; };
@@ -66,7 +70,7 @@ const g = new THREE.Group(); scene.add(g);
 // langit + awan
 {
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 256; const c2 = cv.getContext('2d');
-  const gr = c2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2b8fd6'); gr.addColorStop(0.55, '#8fd4f7'); gr.addColorStop(1, '#e3f6ff');
+  const gr = c2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#1478c8'); gr.addColorStop(0.55, '#5fc2f2'); gr.addColorStop(1, '#d8f4ff');
   c2.fillStyle = gr; c2.fillRect(0, 0, 16, 256);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false }));
@@ -95,12 +99,22 @@ for (let i = 0; i < 5; i++) {
 }
 function tree(x, z, s = 1) {
   const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s);
-  const trunk = cap3(0.15, 1.9, 0x7a5230, 0, 1.2, 0); trunk.rotation.z = 0.05; t.add(trunk);
-  [[-0.55,2.35,0.65],[0.55,2.45,-0.6],[0.1,2.6,0.35]].forEach(p=>{const br=cap3(0.07,0.95,0x7a5230,p[0]*0.55,p[1],0);br.rotation.z=p[2];t.add(br);});
-  [[0, 3.1, 0, 1.3, 0x3c8433], [-0.9, 2.6, 0.15, 0.88, 0x4c9a3e], [0.9, 2.7, -0.1, 0.94, 0x357a2c], [0.15, 3.75, 0.2, 0.82, 0x5cab4a], [-0.3, 3.3, -0.55, 0.78, 0x2e6b27]].forEach(p => t.add(sph(p[3], p[4], p[0], p[1], p[2], 1, 0.82, 1)));
+  const trunk = cap3(0.16, 2.0, 0x6e4525, 0, 1.25, 0); trunk.rotation.z = 0.05; t.add(trunk);
+  [[-0.6,2.4,0.7],[0.6,2.5,-0.65],[0.1,2.7,0.35],[-0.25,2.75,-0.4]].forEach(p=>{const br=cap3(0.07,1.05,0x6e4525,p[0]*0.55,p[1],0);br.rotation.z=p[2];t.add(br);});
+  const greens = [0x2e7a26, 0x3c9433, 0x4cab3e, 0x63c24c, 0x357f2c];
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.39996, rr = 0.35 + (i % 7) * 0.19, yy = 2.85 + ((i * 37) % 10) * 0.14;
+    const leaf = sph(0.52, greens[i % 5], Math.cos(a) * rr, yy, Math.sin(a) * rr * 0.85, 1.25, 0.52, 0.72);
+    leaf.rotation.set(Math.sin(a) * 0.6, -a, Math.cos(a) * 0.6); t.add(leaf);
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    const hang = sph(0.4, greens[(i + 2) % 5], Math.cos(a) * 1.35, 2.55 + (i % 3) * 0.18, Math.sin(a) * 1.1, 0.55, 1.15, 0.4);
+    hang.rotation.set(Math.sin(a) * 0.45, -a, Math.cos(a) * 0.45); t.add(hang);
+  }
   g.add(t); return t;
 }
-const trees = [tree(-8.9, 0.2, 1.35), tree(8.9, 0.2, 1.3), tree(0, -5.2, 1.15), tree(-17.5, 2.5, 1.5), tree(17.8, 2.8, 1.45), tree(-13.5, -9.5, 1.4), tree(14, -10, 1.35)];
+const trees = [tree(-10.6, 0.2, 1.35), tree(10.6, 0.2, 1.3), tree(0, -5.6, 1.2), tree(-19.5, 2.5, 1.5), tree(19.8, 2.8, 1.45), tree(-14.5, -9.5, 1.4), tree(15, -10, 1.35), tree(-11.8, -7.5, 1.25), tree(11.8, -7.5, 1.25)];
 // ---------- barbershop ----------
 const poleTexList = [];
 function barberPole(x, z) {
@@ -204,7 +218,7 @@ const buildingsReady = Promise.all([
 ]).then(([tonoGltf, bayuGltf, warungGltf, rumahGltf]) => {
   // MAP: warung kopi kiri, rumah kanan, perumahan belakang - semua berjarak, tidak dempet
   const mapPlaces = [
-    [warungGltf, -12.6, -3.3, 0, 1], [rumahGltf, 12.6, -3.5, 0, 1],
+    [warungGltf, -15.6, -3.3, 0, 1], [rumahGltf, 15.6, -3.5, 0, 1],
   ];
   mapPlaces.forEach(([gt, cx, cz, ry, sc]) => {
     const b = gt.scene; b.position.set(cx, 0, cz); b.rotation.y = ry; b.scale.setScalar(sc);
@@ -213,41 +227,42 @@ const buildingsReady = Promise.all([
       if (mn === 'kaca') { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; o.castShadow = false; } });
     g.add(b);
   });
-  [[tonoGltf, -4.1], [bayuGltf, 4.1]].forEach(([gt, cx]) => {
-    const b = gt.scene; b.position.set(cx, 0, -3.1); b.scale.set(0.8, 1, 1);
+  [[tonoGltf, -5.0], [bayuGltf, 5.0]].forEach(([gt, cx]) => {
+    const b = gt.scene; b.position.set(cx, 0, -3.4); b.scale.set(1.15, 1, 1.1);
     b.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true;
       const mn = (o.material && o.material.name) || '';
       if (mn === 'kaca') { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.22; o.castShadow = false; }
       if (mn === 'cermin') { o.material = o.material.clone(); o.material.roughness = 0.08; }
+      if (o.name === 'semak_tanaman') o.visible = false;
     });
     g.add(b);
   });
 });
 // teks papan nama di atas panel papan Sculta (teks dunia cerita, bukan narasi)
-[-4.1, 4.1].forEach(cx => {
+[-5.0, 5.0].forEach(cx => {
   const pl = new THREE.PointLight(0xfff1d6, 55, 17, 1.7); pl.position.set(cx, 5.2, -2.6); g.add(pl);
   const pl2 = new THREE.PointLight(0xffffff, 26, 13, 1.7); pl2.position.set(cx, 3.4, 0.8); g.add(pl2);
 });
-[-4.1, 4.1].forEach(cx => {
-  const shine = box(0.5, 2.2, 0.02, 0xffffff, cx - 0.95, 3.05, -5.82, 0.1);
+[-5.0, 5.0].forEach(cx => {
+  const shine = box(0.5, 2.2, 0.02, 0xffffff, cx - 1.1, 3.05, -6.35, 0.1);
   shine.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
   shine.rotation.z = 0.3; shine.castShadow = false; g.add(shine);
 });
-const signTono = textBoard(4.7, 1.18, [{ text: 'BARBER PAK TONO', size: 150, color: '#fff8ea' }], { bg: '#7a3b26' });
-signTono.position.set(-4.1, 5.88, 0.42); g.add(signTono);
-const signBayu = textBoard(4.7, 1.18, [{ text: 'BARBER BAYU', size: 165, color: '#ffffff' }], { bg: '#14705f' });
-signBayu.position.set(4.1, 5.88, 0.42); g.add(signBayu);
+const signTono = textBoard(6.3, 1.25, [{ text: 'BARBER PAK TONO', size: 150, color: '#fff8ea' }], { bg: '#7a3b26' });
+signTono.position.set(-5.0, 5.88, 0.5); g.add(signTono);
+const signBayu = textBoard(6.3, 1.25, [{ text: 'BARBER BAYU', size: 165, color: '#ffffff' }], { bg: '#14705f' });
+signBayu.position.set(5.0, 5.88, 0.5); g.add(signBayu);
 // papan harga Tono (di dunia cerita)
 const tonoPrice = textBoard(2.1, 1.3, [
   { text: 'CUKUR', size: 150, color: '#7a3b26' },
   { text: 'Rp20.000', size: 190, color: '#c62828' },
 ], { bg: '#fff8ea', border: '#c62828' });
-tonoPrice.position.set(-7.15, 2.0, 1.9); tonoPrice.rotation.y = 0.35; g.add(tonoPrice);
-g.add(cyl(0.06, 0.07, 1.5, 0x6d4c41, -7.15, 0.9, 1.86, 10));
+tonoPrice.position.set(-9.3, 2.0, 2.6); tonoPrice.rotation.y = 0.35; g.add(tonoPrice);
+g.add(cyl(0.06, 0.07, 1.5, 0x6d4c41, -9.3, 0.9, 2.56, 10));
 // papan CUKUR GRATIS Bayu (dibuka saat adegan buka toko)
-const gratisBoard = new THREE.Group(); gratisBoard.position.set(5.7, 0.18, 2.5); gratisBoard.rotation.y = -0.32; g.add(gratisBoard);
+const gratisBoard = new THREE.Group(); gratisBoard.position.set(2.6, 0.18, 1.6); gratisBoard.rotation.y = -0.22; g.add(gratisBoard);
 const gratisSign = textBoard(2.6, 1.55, [
   { text: 'CUKUR', size: 215, color: '#14705f' },
   { text: 'GRATIS!', size: 265, color: '#e53935' },
@@ -259,7 +274,7 @@ const gratisCover = box(2.8, 1.75, 0.05, 0x78909c, 0, 2.15, 0.06, 0.85); gratisB
 
 // ===== MAP LINGKUNGAN (dibangun dulu, adegan di dalamnya) =====
 const signWarung = textBoard(4.4, 0.95, [{ text: 'WARUNG KOPI', size: 170, color: '#fff3d6' }], { bg: '#73381f' });
-signWarung.position.set(-12.6, 4.65, -0.55); g.add(signWarung);
+signWarung.position.set(-15.6, 4.65, -0.55); g.add(signWarung);
 function rumahBelakang(x, z, wall, roofC, sc = 1, ry = 0) {
   const h = new THREE.Group(); h.position.set(x, 0, z); h.scale.setScalar(sc); h.rotation.y = ry;
   h.add(box(6.2, 4.4, 5.0, wall, 0, 2.2, 0, 0.92));
@@ -290,7 +305,7 @@ function pagar(x0, x1, z, c) {
   for (let x = x0; x <= x1; x += 0.55) { const p = box(0.11, 1.05, 0.06, c, x, 0.55, z, 0.85); g.add(p); }
   [0.42, 0.85].forEach(y => g.add(box(x1 - x0 + 0.3, 0.09, 0.05, c, (x0 + x1) / 2, y, z - 0.05, 0.85)));
 }
-pagar(9.6, 15.6, 3.4, 0xf0e6d2); pagar(-15.6, -9.8, 3.4, 0xd8c8a8);
+pagar(12.4, 18.6, 3.4, 0xf0e6d2); pagar(-18.6, -12.6, 3.4, 0xd8c8a8);
 // bangku + jalan batu di gang antara dua barbershop
 {
   const bench = new THREE.Group(); bench.position.set(0, 0.18, -2.6); g.add(bench);
@@ -302,7 +317,8 @@ pagar(9.6, 15.6, 3.4, 0xf0e6d2); pagar(-15.6, -9.8, 3.4, 0xd8c8a8);
 // semak bunga sepanjang trotoar
 for (let i = 0; i < 22; i++) {
   const x = -17 + i * 1.62 + (i % 3) * 0.3; if (Math.abs(x) < 1.6) continue;
-  const bush = sph(0.23, i % 2 ? 0x4c9440 : 0x5cab4a, x, 0.32, 7.45, 1.2, 0.7, 1); g.add(bush);
+  const bush = sph(0.24, i % 2 ? 0x4c9440 : 0x5cab4a, x, 0.36, 7.45, 1.35, 0.62, 0.8); bush.rotation.y = i * 0.7; g.add(bush);
+  const bush2 = sph(0.17, 0x3e8a34, x + 0.18, 0.5, 7.42, 0.6, 1.1, 0.5); bush2.rotation.z = 0.5; g.add(bush2);
   const fl = sph(0.06, [0xe86a92, 0xffd94d, 0xff8a5c][i % 3], x + 0.14, 0.5, 7.58); fl.castShadow = false; g.add(fl);
 }
 // motor parkir di depan warung
@@ -315,11 +331,24 @@ for (let i = 0; i < 22; i++) {
   motor.add(cyl(0.05, 0.05, 0.55, 0x546e7a, 0.66, 0.85, 0, 10));
 }
 
-barberPole(-7.55, 1.0).scale.setScalar(1.3); barberPole(7.62, 1.0).scale.setScalar(1.3);
-barberChair(-3.92, -3.31, 0x8e3b2f).scale.setScalar(1.12);
-barberChair(2.84, -3.31, 0x14705f).scale.setScalar(1.12);
+
+function tanamanDaun(x, z, s = 1) {
+  const t = new THREE.Group(); t.position.set(x, 0.18, z); t.scale.setScalar(s); g.add(t);
+  t.add(cyl(0.26, 0.2, 0.44, 0xb56545, 0, 0.22, 0, 16));
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2;
+    const leaf = sph(0.34, i % 2 ? 0x3e8a34 : 0x55a844, Math.cos(a) * 0.3, 0.78 + (i % 3) * 0.16, Math.sin(a) * 0.3, 0.42, 1.25, 0.16);
+    leaf.rotation.set(Math.sin(a) * 0.55, -a, Math.cos(a) * 0.55); t.add(leaf);
+  }
+  t.add(sph(0.3, 0x4c9a3e, 0, 1.05, 0, 0.55, 1.3, 0.55));
+  return t;
+}
+[-8.9, -1.15, 1.15, 8.9].forEach(x => tanamanDaun(x, 1.05, 1.05));
+barberPole(-9.7, 1.4).scale.setScalar(1.3); barberPole(9.7, 1.4).scale.setScalar(1.3);
+barberChair(-5.63, -3.6, 0x8e3b2f).scale.setScalar(1.12);
+barberChair(4.37, -3.6, 0x14705f).scale.setScalar(1.12);
 // rak pomade Bayu + label harga
-const shelf = new THREE.Group(); shelf.position.set(4.8, 0, -5.52); g.add(shelf);
+const shelf = new THREE.Group(); shelf.position.set(6.45, 0, -6.05); g.add(shelf);
 
 const pomadeCols = [0x263238, 0x6a1b9a, 0x1565c0, 0xc62828, 0xef6c00, 0x2e7d32];
 for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) {
@@ -333,23 +362,23 @@ const pomadeLabel = textBoard(1.95, 0.8, [
   { text: 'POMADE', size: 165, color: '#263238' },
   { text: 'Rp15.000', size: 195, color: '#e53935' },
 ], { bg: '#fffde7', border: '#263238' });
-pomadeLabel.position.set(4.8, 3.85, -5.35); g.add(pomadeLabel);
+pomadeLabel.position.set(6.45, 3.95, -5.85); g.add(pomadeLabel);
 // wastafel cuci rambut Bayu
-const basin = new THREE.Group(); basin.position.set(2.07, 0.18, -4.35); basin.scale.setScalar(1.18); g.add(basin);
+const basin = new THREE.Group(); basin.position.set(7.6, 0.18, -2.5); basin.scale.setScalar(1.18); g.add(basin);
 basin.add(cyl(0.16, 0.3, 0.72, 0xeceff1, 0, 0.36, 0, 18));
 basin.add(cyl(0.52, 0.34, 0.3, 0xffffff, 0, 0.86, 0, 24));
 basin.add(cyl(0.44, 0.44, 0.06, 0xa8dcf5, 0, 0.98, 0, 24));
 const faucet = cap3(0.045, 0.4, 0x90a4ae, 0, 1.28, -0.34); basin.add(faucet);
 const spout = cap3(0.04, 0.3, 0x90a4ae, 0, 1.48, -0.16); spout.rotation.x = Math.PI / 2.3; basin.add(spout);
-const foam = new THREE.Group(); foam.position.set(2.07, 1.3, -4.35); foam.scale.setScalar(1.5); foam.visible = false; g.add(foam);
+const foam = new THREE.Group(); foam.position.set(7.6, 1.3, -2.5); foam.scale.setScalar(1.5); foam.visible = false; g.add(foam);
 for (let i = 0; i < 26; i++) { const b = sph(0.08 + rnd() * 0.09, 0xffffff, (rnd() - 0.5) * 0.62, rnd() * 0.16, (rnd() - 0.5) * 0.5); b.material = new THREE.MeshLambertMaterial({ color: 0xffffff, roughness: 0.25, transparent: true, opacity: 0.92 }); foam.add(b); }
 // tumpukan uang di counter Bayu (tumbuh saat hitungan untung)
-const moneyStack = new THREE.Group(); moneyStack.position.set(4.05, 1.17, -4.1); moneyStack.scale.setScalar(1.25); g.add(moneyStack);
+const moneyStack = new THREE.Group(); moneyStack.position.set(6.0, 1.2, -4.7); moneyStack.scale.setScalar(1.25); g.add(moneyStack);
 for (let i = 0; i < 7; i++) {
   const bill = box(0.52, 0.045, 0.3, i % 2 ? 0x66bb6a : 0x43a047, (rnd() - 0.5) * 0.07, i * 0.05, (rnd() - 0.5) * 0.06, 0.85);
   bill.rotation.y = (rnd() - 0.5) * 0.35; bill.visible = false; moneyStack.add(bill);
 }
-const coinPile = new THREE.Group(); coinPile.position.set(4.75, 1.17, -4.0); coinPile.scale.setScalar(1.25); g.add(coinPile);
+const coinPile = new THREE.Group(); coinPile.position.set(6.75, 1.2, -4.55); coinPile.scale.setScalar(1.25); g.add(coinPile);
 for (let i = 0; i < 14; i++) { const cn = cyl(0.085, 0.085, 0.028, 0xffd94d, (rnd() - 0.5) * 0.4, 0.02 + Math.floor(i / 5) * 0.035, (rnd() - 0.5) * 0.3, 16); cn.visible = false; coinPile.add(cn); }
 // kalender dinding di antara toko (halaman berbalik = sebulan kemudian)
 const calendar = new THREE.Group(); calendar.position.set(0, 3.55, 0.65); calendar.scale.setScalar(1.35); g.add(cyl(0.07, 0.09, 3.4, 0x6d4c41, 0, 1.85, 0.55, 10)); g.add(calendar);
@@ -412,15 +441,17 @@ const cust = custDefs.slice(0, 8).map((d, i) => makeActor(buildCharacter(d), 0.7
 const seatTono = cust[0], seatBayu = cust[1], seatBayu2 = cust[2], washCust = cust[3];
 
 // jalur gerak: keyframe [t,x,z], interpolasi smoother, jarak untuk fase langkah
-function pathFn(rawKeys) {
-  const keys = rawKeys.map(([t, x, z]) => [t,
-    x === 0 ? 0 : Math.sign(x) * Math.min(9.6, Math.abs(x) * 1.35 + 0.75),
-    z < 0 ? z * 1.75 - 0.25 : z * 1.35 + 0.4]);
+function pathFn(keys) {
+  // koordinat FINAL dunia (tanpa transformasi pengali jarak).
+  // Interpolasi blend linear+smoother: kecepatan puncak hanya ~1.26x rata-rata,
+  // jadi jalan santai tidak berubah jadi lari di tengah segmen.
   const pos = t => {
     if (t <= keys[0][0]) return [keys[0][1], keys[0][2]];
     for (let i = 0; i < keys.length - 1; i++) {
       const a = keys[i], b = keys[i + 1];
-      if (t <= b[0]) { const k = smoother((t - a[0]) / (b[0] - a[0])); return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; }
+      if (t <= b[0]) { const u = clamp01((t - a[0]) / (b[0] - a[0]));
+        const k = u * 0.82 + smoother(u) * 0.18;
+        return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; }
     }
     const l = keys[keys.length - 1]; return [l[1], l[2]];
   };
@@ -448,7 +479,7 @@ const ARM = {
     ? { x: -0.8 + Math.sin(t * 7.5) * 0.1, z: 0.22, e: 1.1, ez: -0.4 }
     : { x: -0.78, z: -0.24, e: 1.12, ez: 0.42 },
   sweep: (s, t) => ({ x: -0.72 + Math.sin(t * 2.6) * 0.22, z: (s > 0 ? 0.12 : -0.34), e: s > 0 ? 0.55 : 0.95, ez: -0.2 * s }),
-  wash: (s, t) => ({ x: -1.02 + Math.sin(t * 8.2 + (s > 0 ? 0 : Math.PI)) * 0.14, z: 0.36 * s, e: 0.75 + Math.cos(t * 8.2 + s) * 0.18, ez: -0.42 * s }),
+  wash: (s, t) => ({ x: -1.38 + Math.sin(t * 8.2 + (s > 0 ? 0 : Math.PI)) * 0.14, z: 0.36 * s, e: 0.62 + Math.cos(t * 8.2 + s) * 0.18, ez: -0.42 * s }),
   peek: s => s > 0 ? { x: -2.15, z: 0.3, e: 0.85, ez: -0.3 } : { x: -0.55, z: -0.4, e: 0.7, ez: 0.3 },
   scratch: s => s > 0 ? { x: -2.5, z: 0.42, e: 1.5, ez: -0.5 } : { x: -0.12, z: -0.14, e: 0.42, ez: 0.08 },
   thumbs: s => s > 0 ? { x: -1.15, z: 0.3, e: 0.5, ez: -0.15 } : { x: -0.35, z: -0.34, e: 1.0, ez: 0.4 },
@@ -458,7 +489,7 @@ const ARM = {
 };
 function applyPose(a, t, p) {
   const u = a.u, idle = idlePose(t + a.seed * 3.1), breath = breathPose(t + a.seed, p.effort || 0);
-  const speed = p.speed || 0, walkK = smooth((speed - 0.05) / 0.3) * (1 - (p.sitK || 0));
+  const speed = p.speed || 0, walkK = smooth((speed - 0.04) / 0.22) * (1 - (p.sitK || 0));
   const legLen = 1.0 * (u.opts.height || 1);
   const { hipAmp, cycleLen } = strideFor(Math.max(speed, 0.001), legLen);
   const wp = walkPose((p.dist || 0) / cycleLen + a.seed * 0.37, hipAmp, 0);
@@ -491,7 +522,7 @@ function applyPose(a, t, p) {
   [[u.armL, -1, wp.armLx, wp.armLz, wp.elbowL, p.armL], [u.armR, 1, wp.armRx, wp.armRz, wp.elbowR, p.armR]]
     .forEach(([arm, side, wax, waz, wel, target]) => {
       const idleArm = side < 0 ? idle.armSwayL : idle.armSwayR;
-      let shX = -(wax * walkK + idleArm * (1 - walkK)) - breath.shoulderLift * 0.6;
+      let shX = -(wax * 0.55 * walkK + idleArm * (1 - walkK)) - breath.shoulderLift * 0.6;
       let shZ = waz * walkK + 0.1 * side * (1 - walkK) + breath.chest * 1.3 * side;
       let el = lerp(0.34, wel, walkK) + (1 - walkK) * 0.05;
       let ez = -0.07 * side;
@@ -598,18 +629,28 @@ const broom = new THREE.Group(); broom.visible = false; g.add(broom);
 // kain cape pelanggan duduk
 function cape(x, z, color) {
   const c = new THREE.Group(); c.position.set(x, 0.18, z);
-  const body = cone(0.78, 1.05, color, 0, 1.52, 0.02, 24); body.scale.z = 0.86; c.add(body);
+  const pts = [];
+  [[0.30,2.06],[0.42,1.92],[0.55,1.68],[0.70,1.38],[0.82,1.08],[0.90,0.82]].forEach(p=>pts.push(new THREE.Vector2(p[0],p[1])));
+  const drape = new THREE.Mesh(new THREE.LatheGeometry(pts, 26),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.88, side: THREE.DoubleSide }));
+  drape.scale.z = 0.84; drape.castShadow = true; drape.receiveShadow = true; c.add(drape);
+  // lipatan kain vertikal halus
+  for (let i = 0; i < 7; i++) {
+    const a = -0.9 + i * 0.3;
+    const fold = cap3(0.035, 0.95, color, Math.sin(a) * 0.72, 1.32, Math.cos(a) * 0.60);
+    fold.rotation.z = Math.sin(a) * 0.32; fold.rotation.x = -Math.cos(a) * 0.18; c.add(fold);
+  }
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.09, 10, 24), M(0xf5f5f5, 0.8));
-  collar.position.set(0, 2.02, 0.02); collar.rotation.x = Math.PI / 2; collar.castShadow = true; c.add(collar);
-  const panel = box(0.85, 0.95, 0.06, color, 0, 1.42, 0.52, 0.85); panel.rotation.x = 0.22; c.add(panel);
-  const stripe = box(0.87, 0.14, 0.065, 0xffffff, 0, 1.05, 0.58, 0.85); stripe.rotation.x = 0.22; c.add(stripe);
+  collar.position.set(0, 2.04, 0.02); collar.rotation.x = Math.PI / 2; collar.castShadow = true; c.add(collar);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.045, 8, 28), M(0xffffff, 0.85));
+  hem.position.y = 0.84; hem.rotation.x = Math.PI / 2; hem.scale.y = 0.84; c.add(hem);
   g.add(c); return c;
 }
-const capeTono = cape(-3.92, -3.28, 0x546e7a);
-const capeBayu = cape(2.84, -3.28, 0x26a69a);
-const capeWash = cape(2.07, -3.72, 0x26a69a); capeWash.visible = false;
+const capeTono = cape(-5.63, -3.57, 0x546e7a);
+const capeBayu = cape(4.37, -3.57, 0x26a69a);
+const capeWash = cape(7.6, -1.72, 0x26a69a); capeWash.visible = false;
 const foamHead = new THREE.Group(); foamHead.visible = false; g.add(foamHead);
-for (let i = 0; i < 22; i++) { const b = sph(0.09 + rnd() * 0.09, 0xffffff, (rnd() - 0.5) * 0.62, rnd() * 0.3, (rnd() - 0.5) * 0.55); b.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }); foamHead.add(b); }
+for (let i = 0; i < 20; i++) { const a = rnd() * Math.PI * 2, rr = rnd() * 0.3; const b = sph(0.07 + rnd() * 0.07, 0xffffff, Math.cos(a) * rr, 0.16 + rnd() * 0.2 - rr * 0.35, Math.sin(a) * rr - 0.16); b.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }); foamHead.add(b); }
 
 // ---------- koreografi per kalimat ----------
 // 0-3 judul/hook · 3-7.5 Tono ramai Rp20.000 · 7.5-12 Bayu buka CUKUR GRATIS
@@ -617,110 +658,104 @@ for (let i = 0; i < 22; i++) { const b = sph(0.09 + rnd() * 0.09, 0xffffff, (rnd
 // 26-30.5 mengintip, pelanggan pergi tanpa bayar · 30.5-34 Tono bertanya
 // 34-42 buku catatan Loss Leader · 42-48 pomade 12 pembeli · 48-53 untung+cuci
 // 53-57 Tono andalkan Rp20.000 · 57-62 sebulan, pelanggan pindah · 62-68 penutup
-const bayuPath = pathFn([[0, 2.38, -1.6], [7.5, 2.38, -1.6], [8.8, 2.55, 0.3], [10.8, 2.35, 0.9],
-  [12.6, 2.38, -1.6], [30.5, 2.38, -1.6], [31.6, 1.62, 0.92], [42, 1.62, 0.92],
-  [43.2, 2.88, -2.28], [48, 2.88, -2.28], [49.2, 1.5, -2.5], [53, 1.5, -2.5],
-  [54.2, 2.38, -1.6], [61.5, 2.38, -1.6], [62.6, 1.95, 0.72], [68, 1.95, 0.72]]);
-const bayuMotion = actorMotion(bayuPath, [[0, -1.45], [7.5, -1.45], [8.8, 0.5], [9.6, 0.85], [10.8, -0.25],
-  [12.6, -1.45], [30.5, -1.45], [31.6, -0.55], [36, -0.35], [38.5, 0.55], [40, -0.3], [42, -0.3],
-  [43.2, 0.35], [48, 0.35], [49.2, -1.2], [53, -1.2], [54.2, -1.45], [61.5, -1.45], [62.6, -0.15], [68, -0.1]]);
-const tonoPath = pathFn([[0, -1.52, -1.6], [7.5, -1.52, -1.6], [8.8, -0.42, 0.5], [12, -0.5, 0.85],
-  [18, -0.62, 0.95], [19.4, -1.52, -1.6], [25.8, -1.52, -1.6], [26.8, -0.34, 0.28], [30.5, -0.34, 0.28],
-  [31.6, 0.42, 1.08], [42, 0.42, 1.08], [43.4, -0.42, 0.45], [53, -0.42, 0.45],
-  [54, -1.7, -0.9], [55.6, -1.7, -0.9], [56.3, -2.15, 0.95], [57.5, -2.0, 0.95],
-  [62, -1.95, 0.92], [68, -1.95, 0.92]]);
-const tonoMotion = actorMotion(tonoPath, [[0, -1.45], [7.5, -1.45], [8.8, 1.25], [12, 1.05], [18, 1.0],
-  [19.4, -1.45], [25.8, -1.45], [26.8, 1.35], [30.5, 1.2], [31.6, 0.85], [42, 0.85],
-  [43.4, 1.3], [53, 1.25], [54, 0.25], [55.6, 0.25], [56.3, 0.15], [62, 0.65], [68, 0.55]]);
-// pelanggan: [path, yawKeys]
+const bayuPath = pathFn([[0, 5.55, -3.45], [6.2, 5.55, -3.45], [11, 4.65, 1.95], [11.4, 4.65, 1.95],
+  [16, 5.55, -3.45], [28.5, 5.55, -3.45], [31, 5.0, -0.5], [34.5, 2.0, 1.9], [39.5, 2.0, 1.9],
+  [44.8, 5.0, -3.3], [48, 5.0, -3.3], [49.8, 6.45, -2.05], [53.2, 6.45, -2.05],
+  [54.6, 5.55, -3.45], [59.5, 5.55, -3.45], [64, 8.0, 1.6], [68, 8.0, 1.6]]);
+const bayuMotion = actorMotion(bayuPath, [[0, -1.45], [6.2, -1.45], [11, 0.3], [11.4, 0.55],
+  [16, -1.45], [29, -1.45], [31, -0.2], [34.5, -0.55], [37, -0.35], [38.5, 0.55], [40, -0.3], [42, -0.3],
+  [44.8, 0.9], [47.6, 0.9], [49.2, 1.35], [53.2, 1.35], [54.6, -1.45], [59.5, -1.45], [64, -0.15], [68, -0.1]]);
+const tonoPath = pathFn([[0, -4.45, -3.45], [6.6, -4.45, -3.45], [11.5, -2.0, 1.5], [17, -2.0, 1.5],
+  [21.5, -4.45, -3.45], [25.5, -4.45, -3.45], [28.5, -3.4, -0.2], [30.2, -3.4, -0.2],
+  [34, 0.4, 1.9], [42, 0.4, 1.9], [45, -2.0, 1.5], [49, -2.0, 1.5],
+  [53.5, -4.9, -2.2], [55.4, -4.9, -2.2], [57, -4.6, -0.6], [58.7, -4.6, -0.6],
+  [61.5, -3.2, 1.6], [68, -3.2, 1.6]]);
+const tonoMotion = actorMotion(tonoPath, [[0, -1.45], [6.6, -1.45], [11.5, 1.1], [17, 1.0],
+  [21.5, -1.45], [25.5, -1.45], [28.5, 1.35], [30.2, 1.2], [34, 0.85], [42, 0.85],
+  [45, 1.3], [50, 1.25], [53.5, 0.25], [55.6, 0.25], [56.8, 0.15], [58.5, 0.3], [61, 0.65], [68, 0.55]]);
 const custMotion = [
-  // 0 Raka: duduk di Tono, bayar, pergi; kembali antre Bayu di penutup
-  actorMotion(pathFn([[0, -2.35, -1.75], [6.6, -2.35, -1.75], [7.3, -1.95, -0.9], [9.5, -4.6, 1.8],
-    [57, -4.6, 1.8], [59.5, -2.6, 1.5], [62, 3.15, 1.65], [68, 3.15, 1.65]]),
-    [[0, 0], [6.6, 0], [7.3, 0.5], [9.5, -1.2], [59.5, 1.4], [62, 2.6], [68, 2.7]]),
-  // 1 Joko: duduk di Bayu, pergi tanpa bayar saat diintip, antre lagi penutup
-  actorMotion(pathFn([[0, 1.55, -1.75], [20.8, 1.55, -1.75], [21.6, 2.2, -0.5], [23.5, 5.9, 2.4],
-    [57, 5.9, 2.4], [60, 2.85, 2.5], [68, 2.85, 2.5]]),
-    [[0, 0], [20.8, 0], [21.6, 0.4], [23.5, 1.25], [60, 2.9], [68, 2.9]]),
-  // 2 Udin: antre hari pertama -> duduk Bayu -> duduk lagi penutup
-  actorMotion(pathFn([[0, 5.6, 2.8], [17.8, 5.6, 2.8], [19.2, 3.15, 0.75], [21.5, 3.15, 0.75],
-    [22.6, 1.55, -1.75], [28.4, 1.55, -1.75], [29.2, 2.1, -0.55], [30.5, 0.4, 1.5],
-    [33, -3.8, 2.6], [52.8, -3.8, 2.6], [54, 1.55, -1.75], [68, 1.55, -1.75]]),
-    [[0, -1.2], [19.2, 2.75], [21.5, 2.75], [22.6, 0.4], [28.4, 0], [29.2, 0.25], [30.5, -1.1], [33, -1.4], [54, 0], [68, 0]]),
-  // 3 varian: antre -> cuci rambut -> antre penutup
-  actorMotion(pathFn([[0, 6.4, 3.4], [18.4, 6.4, 3.4], [20, 3.35, 1.65], [26, 3.35, 1.65],
-    [28, 4.9, 3.0], [47.8, 4.9, 3.0], [49, 0.98, -1.98], [53, 0.98, -1.98],
-    [54.2, 3.2, 1.2], [57, 5.6, 3.2], [60.5, 2.5, 3.25], [68, 2.5, 3.25]]),
-    [[0, -1.2], [20, 2.85], [26, 2.85], [28, 1.2], [49, 0], [53, 0], [54.2, 0.9], [60.5, 3.0], [68, 3.0]]),
-  // 4 pembeli pomade 1
-  actorMotion(pathFn([[0, -6.2, 3.2], [18.8, -6.2, 3.2], [20.4, 3.05, 2.5], [26, 3.05, 2.5],
-    [27.5, 5.4, 3.4], [41.8, 5.4, 3.4], [43, 3.0, -2.25], [44.2, 3.0, -2.25],
-    [45.2, 2.45, -1.55], [46.8, 2.45, -1.55], [48.2, 5.9, 2.8], [68, 5.9, 2.8]]),
-    [[0, 1.2], [20.4, 2.9], [26, 2.9], [27.5, 1.3], [43, 3.1], [44.2, 2.6], [45.2, -0.5], [46.8, -0.5], [48.2, 1.25]]),
+  // 0 Raka: duduk Tono, bayar, pergi; sebulan kemudian pindah antre Bayu (baris belakang)
+  actorMotion(pathFn([[0, -5.63, -3.6], [6.4, -5.63, -3.6], [8.2, -5.6, -2.1], [12.7, -8.6, 1.2],
+    [52.5, -8.6, 1.2], [63.5, 2.7, 5.3], [68, 2.7, 5.3]]),
+    [[0, 0], [6.6, 0], [7.6, -0.6], [11.5, -1.2], [63, 2.9], [68, 2.9]]),
+  // 1 Joko: duduk Bayu, pergi tanpa bayar, antre lagi penutup
+  actorMotion(pathFn([[0, 4.37, -3.6], [20.5, 4.37, -3.6], [22.2, 3.6, -1.8], [25.5, 3.6, -1.8], [29.7, 8.2, 0.4], [56.5, 8.2, 0.4],
+    [56.6, 8.8, 3.4], [57, 8.8, 3.4], [60, 6.9, 5.3], [68, 6.9, 5.3]]),
+    [[0, 0], [20.5, 0], [24, 1.25], [60, 2.9], [68, 2.9]]),
+  // 2 Udin: antre depan -> duduk Bayu -> pergi tanpa bayar
+  actorMotion(pathFn([[0, 10.2, 1.8], [17, 10.2, 1.8], [19.6, 6.9, 2.5], [19.6, 6.9, 2.5],
+    [25.2, 4.37, -3.6], [30, 4.37, -3.6], [34.2, 7.8, 0.2], [53.5, 7.8, 0.2],
+    [53.6, 4.37, -3.6], [54, 4.37, -3.6], [68, 4.37, -3.6]]),
+    [[0, -1.2], [20, 2.85], [20.6, 2.85], [25, 0], [29, 0], [32.5, 1.25], [54, 0], [68, 0]]),
+  // 3 antre -> (cut) browsing dalam toko -> cuci rambut -> antre penutup
+  actorMotion(pathFn([[0, 9.8, 6.9], [17.5, 9.8, 6.9], [20.5, 6.9, 5.3], [26, 6.9, 5.3],
+    [29, 9.6, 5.6], [41.5, 9.6, 5.6], [41.6, 8.0, -4.6], [42, 8.0, -4.6], [44, 8.0, -4.6],
+    [47.5, 7.6, -1.72], [53, 7.6, -1.72], [58, 6.9, 3.9], [68, 6.9, 3.9]]),
+    [[0, -1.2], [20.5, 2.9], [26, 2.9], [29, 1.2], [42, -0.6], [47.5, 0], [53, 0], [57.5, 2.9], [68, 2.9]]),
+  // 4 pembeli pomade 1: antre kolom kiri -> (cut) dalam toko -> counter -> keluar
+  actorMotion(pathFn([[0, 8.8, 3.4], [19, 8.8, 3.4], [22, 5.5, 2.6], [26, 5.5, 2.6],
+    [30, 8.6, 5.4], [41.5, 8.6, 5.4], [41.6, 6.6, -3.2], [42, 6.6, -3.2], [44.8, 6.2, -3.35],
+    [46.2, 6.2, -3.35], [47.8, 6.2, -1.4], [50.5, 8.6, 0.8], [68, 8.6, 0.8]]),
+    [[0, -1.2], [21, 2.9], [26, 2.9], [30, 1.3], [42, -0.9], [44.8, -1.2], [46.2, -1.2], [49.2, 1.25]]),
   // 5 pembeli pomade 2
-  actorMotion(pathFn([[0, 7.2, 2.2], [19.4, 7.2, 2.2], [21, 2.55, 3.25], [26, 2.55, 3.25],
-    [27.8, 6.2, 3.6], [43.4, 6.2, 3.6], [44.6, 3.05, -2.2], [45.8, 3.05, -2.2],
-    [46.8, 2.5, -1.5], [48, 2.5, -1.5], [49.5, 6.4, 3.0], [68, 6.4, 3.0]]),
-    [[0, -1.2], [21, 3.0], [26, 3.0], [27.8, 1.3], [44.6, 3.1], [45.8, 2.6], [46.8, -0.5], [48, -0.5], [49.5, 1.25]]),
-  // 6 antre ramai + migrasi
-  actorMotion(pathFn([[0, -7.4, 2.6], [20.6, -7.4, 2.6], [22.4, 3.45, 0.85], [26, 3.45, 0.85],
-    [28, 6.8, 3.8], [56.8, 6.8, 3.8], [58.2, -2.9, 1.35], [60.5, 3.5, 0.9], [68, 3.5, 0.9]]),
-    [[0, 1.2], [22.4, 2.7], [26, 2.7], [28, 1.3], [58.2, 2.8], [60.5, 2.75], [68, 2.75]]),
-  // 7 duduk di Tono tengah cerita, lalu pindah antre Bayu
-  actorMotion(pathFn([[0, -6.8, 3.8], [17.6, -6.8, 3.8], [19, -2.35, -1.75], [25.6, -2.35, -1.75],
-    [27, -4.9, 2.2], [56.8, -4.9, 2.2], [58.6, -1.7, 1.45], [61, 3.25, 3.35], [68, 3.25, 3.35]]),
-    [[0, 1.2], [19, 0], [25.6, 0], [27, -1.25], [58.6, 1.45], [61, 3.0], [68, 3.0]]),
-  // 8 antre ramai belakang
-  actorMotion(pathFn([[0, 8.2, 3.6], [21.2, 8.2, 3.6], [23, 3.7, 1.8], [26, 3.7, 1.8],
-    [28.2, 7.6, 4.0], [68, 7.6, 4.0]]),
-    [[0, -1.2], [23, 2.85], [26, 2.85], [28.2, 1.3]]),
-  // 9 antre ramai belakang 2
-  actorMotion(pathFn([[0, -8.6, 3.4], [21.8, -8.6, 3.4], [23.6, 3.35, 2.7], [26, 3.35, 2.7],
-    [28.4, -7.8, 4.0], [68, -7.8, 4.0]]),
-    [[0, 1.2], [23.6, 2.95], [26, 2.95], [28.4, -1.3]]),
+  actorMotion(pathFn([[0, 8.2, 5.2], [18.5, 8.2, 5.2], [21.5, 5.5, 3.95], [26, 5.5, 3.95],
+    [30, 8.2, 7.0], [41.5, 8.2, 7.0], [41.6, 7.0, -1.6], [42, 7.0, -1.6], [47.4, 7.0, -1.6], [48.8, 6.2, -3.35],
+    [49.4, 6.2, -3.35], [50.8, 7.0, -3.35], [52.2, 8.2, -3.3], [54.9, 8.6, 0.2], [68, 8.6, 0.2]]),
+    [[0, -1.2], [21.5, 2.9], [26, 2.9], [30, 1.3], [42, -0.9], [46.4, -1.2], [47.8, -1.2], [50.8, 1.25]]),
+  // 6 antre -> pergi -> sebulan kemudian pindah dari sisi Tono ke antre Bayu
+  actorMotion(pathFn([[0, 9.8, 4.4], [19, 9.8, 4.4], [22, 6.9, 3.9], [26, 6.9, 3.9],
+    [30, 10.4, 4.6], [53.5, 10.4, 4.6], [53.6, -6.8, 0.6], [53.8, -6.8, 0.6], [64.5, 6.9, 2.5], [68, 6.9, 2.5]]),
+    [[0, -1.2], [22, 2.9], [26, 2.9], [29.5, 1.3], [63.5, 2.9], [68, 2.9]]),
+  // 7 duduk Tono tengah cerita -> pergi -> pindah antre Bayu
+  actorMotion(pathFn([[0, -7.6, -0.6], [17.5, -7.6, -0.6], [21, -5.63, -3.6], [26, -5.63, -3.6],
+    [30.5, -8.6, 0.8], [53.5, -8.6, 0.8], [53.6, -7.2, 3.2], [53.8, -7.2, 3.2], [63.5, 4.1, 5.3], [68, 4.1, 5.3]]),
+    [[0, 1.2], [21, 0], [26, 0], [29.5, -1.25], [63, 2.9], [68, 2.9]]),
+  // 8,9 tidak tampil (stok antre cadangan)
+  actorMotion(pathFn([[0, 12, 6], [68, 12, 6]]), [[0, -1.2]]),
+  actorMotion(pathFn([[0, -12, 6], [68, -12, 6]]), [[0, 1.2]]),
 ];
 const talkMouth = (t, a, b) => (t >= a && t <= b) ? 0.35 + 0.3 * Math.abs(Math.sin(t * 7.3)) : 0;
 
 function bayuPose(t) {
   const m = bayuMotion(t); let armL = ARM.down(-1), armR = ARM.down(1), armW = 0;
   let head = { pitch: 0.08, yaw: 0, roll: 0 }, mouthK = 0, smileK = 1.05, torsoPitch = 0;
-  const cutting = (t < 7.5) || (t >= 12.6 && t < 30.5) || (t >= 54.2 && t < 61.5);
-  if (cutting) { armL = ARM.cut(-1, t); armR = ARM.cut(1, t); armW = seg(t, 12.6, 13.1) * (t < 30.5 ? 1 : 1) ; if (t < 7.5) armW = 1; if (t >= 54.2) armW = seg(t, 54.2, 54.7); head = { pitch: 0.34, yaw: -0.25, roll: 0.05 }; torsoPitch = 0.1; }
-  if (t >= 8.8 && t < 12.6) { armL = ARM.unveil(-1, t); armR = ARM.unveil(1, t); armW = seg(t, 8.8, 9.3) * (1 - seg(t, 11.8, 12.6)); head = { pitch: -0.05, yaw: 0.3 }; smileK = 1.3; }
-  if (t >= 30.5 && t < 34) { armL = ARM.talk(-1, t); armR = ARM.talk(1, t); armW = seg(t, 31.4, 32); head = { pitch: 0.05, yaw: -0.2 }; }
-  if (t >= 34 && t < 36) { armL = ARM.book(-1); armR = ARM.book(1); armW = seg(t, 34, 34.6); head = { pitch: 0.42, yaw: 0 }; }
+  const cutting = (t < 6.2) || (t >= 16 && t < 28.5) || (t >= 54.6 && t < 59.5);
+  if (cutting) { armL = ARM.cut(-1, t); armR = ARM.cut(1, t); armW = t < 6.2 ? 1 : seg(t, 16, 16.5); if (t >= 54.6) armW = seg(t, 54.6, 55.1); head = { pitch: 0.34, yaw: -0.25, roll: 0.05 }; torsoPitch = 0.1; }
+  if (t >= 10.2 && t < 12.2) { armL = ARM.unveil(-1, t); armR = ARM.unveil(1, t); armW = seg(t, 10.2, 10.7) * (1 - seg(t, 11.6, 12.2)); head = { pitch: -0.05, yaw: 0.3 }; smileK = 1.3; }
+  if (t >= 31 && t < 34.5) { armL = ARM.talk(-1, t); armR = ARM.talk(1, t); armW = seg(t, 33.8, 34.3); head = { pitch: 0.05, yaw: -0.2 }; }
+  if (t >= 34.5 && t < 36) { armL = ARM.book(-1); armR = ARM.book(1); armW = seg(t, 34.5, 35); head = { pitch: 0.42, yaw: 0 }; }
   if (t >= 36 && t < 42) {
     armL = ARM.book(-1);
     armR = (t >= 37.2 && t < 38.6) ? ARM.point(1, t) : (t >= 39.4 && t < 40.8) ? ARM.point(1, t) : ARM.talk(1, t);
     armW = 1; mouthK = talkMouth(t, 35.8, 42); head = { pitch: 0.08, yaw: (t >= 37.2 && t < 38.6) ? 0.55 : -0.25 };
   }
-  if (t >= 42 && t < 48) { armL = ARM.down(-1); armR = ARM.receive(1); armW = seg(t, 42.8, 43.3); head = { pitch: 0.18, yaw: 0.25 }; smileK = 1.25; }
-  if (t >= 48 && t < 53) { armL = ARM.wash(-1, t); armR = ARM.wash(1, t); armW = seg(t, 48.8, 49.3) * (1 - seg(t, 52.6, 53.2)); head = { pitch: 0.4, yaw: 0.15 }; torsoPitch = 0.14; }
-  if (t >= 62) { armL = ARM.thumbs(-1); armR = t < 65 ? ARM.thumbs(1) : ARM.wave(1, t); armW = seg(t, 62.4, 62.9); smileK = 1.4; head = { pitch: -0.03, yaw: -0.1 }; }
+  if (t >= 44.8 && t < 48) { armL = ARM.down(-1); armR = ARM.receive(1); armW = seg(t, 44.8, 45.3); head = { pitch: 0.18, yaw: 0.25 }; smileK = 1.25; }
+  if (t >= 49.8 && t < 53.2) { armL = ARM.wash(-1, t); armR = ARM.wash(1, t); armW = seg(t, 49.8, 50.3) * (1 - seg(t, 52.7, 53.2)); head = { pitch: 0.4, yaw: 0.15 }; torsoPitch = 0.14; }
+  if (t >= 64) { armL = ARM.thumbs(-1); armR = t < 66 ? ARM.thumbs(1) : ARM.wave(1, t); armW = seg(t, 64, 64.5); smileK = 1.4; head = { pitch: -0.03, yaw: -0.1 }; }
   clipperBayu.visible = cutting && armW > 0.4;
   return { ...m, armL, armR, armW, head, mouthK, smileK, torsoPitch, gaze: { x: head.yaw * 0.8, y: -head.pitch * 0.5 } };
 }
 function tonoPose(t) {
   const m = tonoMotion(t); let armL = ARM.down(-1), armR = ARM.down(1), armW = 0;
   let head = { pitch: 0.08, yaw: 0, roll: 0 }, mouthK = 0, smileK = 1.0, laughK = 0, torsoPitch = 0, browY = 0, browTilt = 0;
-  if (t < 6.6 || (t >= 19.4 && t < 25.8)) { armL = ARM.cut(-1, t + 2); armR = ARM.cut(1, t + 2); armW = t < 6.6 ? 1 : seg(t, 19.4, 19.9); head = { pitch: 0.34, yaw: -0.25 }; torsoPitch = 0.1; }
+  if (t < 6.6 || (t >= 21.5 && t < 25.5)) { armL = ARM.cut(-1, t + 2); armR = ARM.cut(1, t + 2); armW = t < 6.6 ? 1 : seg(t, 21.5, 22); head = { pitch: 0.34, yaw: -0.25 }; torsoPitch = 0.1; }
   if (t >= 6.6 && t < 7.5) { armR = ARM.receive(1); armL = ARM.down(-1); armW = 1; head = { pitch: 0.15, yaw: -0.2 }; smileK = 1.2; }
-  if (t >= 7.5 && t < 12) { armL = ARM.down(-1); armR = ARM.peek(1); armW = seg(t, 8.6, 9.2); head = { pitch: -0.08, yaw: 0.35 }; browY = 0.035; }
+  if (t >= 10.8 && t < 12) { armL = ARM.down(-1); armR = ARM.peek(1); armW = seg(t, 10.8, 11.3); head = { pitch: -0.08, yaw: 0.35 }; browY = 0.035; }
   if (t >= 12 && t < 18) {
     laughK = seg(t, 12, 12.5) * (1 - seg(t, 16.8, 18));
     armL = t < 13.5 ? ARM.laugh(-1) : ARM.down(-1);
     armR = t < 13.5 ? ARM.laugh(1) : ARM.point(1, t);
     armW = 1; mouthK = talkMouth(t, 13.5, 18); head = { pitch: -0.05, yaw: 0.3 }; smileK = 1.35;
   }
-  if (t >= 26 && t < 30.5) { armR = ARM.peek(1); armL = ARM.down(-1); armW = seg(t, 26.6, 27.1); head = { pitch: 0.12, yaw: 0.45, roll: 0.14 }; torsoPitch = 0.12; browY = 0.04; }
-  if (t >= 30.5 && t < 34) { armL = ARM.ask(-1, t); armR = ARM.ask(1, t); armW = seg(t, 31.4, 32); mouthK = talkMouth(t, 30.5, 34); head = { pitch: 0.05, yaw: 0.25, roll: 0.08 }; browY = 0.035; }
-  if (t >= 34 && t < 42) { armL = ARM.down(-1); armR = ARM.scratch(1); armW = (t >= 38.8 && t < 40.4) ? seg(t, 38.8, 39.3) * (1 - seg(t, 39.9, 40.4)) : 0.25; head = { pitch: 0.3, yaw: 0.3 }; browY = 0.03; }
+  if (t >= 27.8 && t < 30.5) { armR = ARM.peek(1); armL = ARM.down(-1); armW = seg(t, 27.8, 28.3); head = { pitch: 0.12, yaw: 0.45, roll: 0.14 }; torsoPitch = 0.12; browY = 0.04; }
+  if (t >= 30.5 && t < 34.5) { armL = ARM.ask(-1, t); armR = ARM.ask(1, t); armW = seg(t, 33.6, 34.1); mouthK = talkMouth(t, 30.5, 34.5); head = { pitch: 0.05, yaw: 0.25, roll: 0.08 }; browY = 0.035; }
+  if (t >= 34.5 && t < 42) { armL = ARM.down(-1); armR = ARM.scratch(1); armW = (t >= 38.8 && t < 40.4) ? seg(t, 38.8, 39.3) * (1 - seg(t, 39.9, 40.4)) : 0.25; head = { pitch: 0.3, yaw: 0.3 }; browY = 0.03; }
   if (t >= 42 && t < 53) { armR = ARM.scratch(1); armL = ARM.down(-1); armW = pulse(t, 44, 47) * 0.9; head = { pitch: 0.1, yaw: 0.4, roll: 0.1 }; browY = 0.04; browTilt = 0.25; }
-  if (t >= 53 && t < 55.6) { armL = ARM.count(-1, t); armR = ARM.count(1, t); armW = seg(t, 53.8, 54.3); head = { pitch: 0.45, yaw: 0 }; }
-  if (t >= 55.6 && t < 57.5) { armL = ARM.sweep(-1, t); armR = ARM.sweep(1, t); armW = 1; head = { pitch: 0.4, yaw: 0.1 }; torsoPitch = 0.18; }
-  if (t >= 57.5 && t < 62) { armR = ARM.scratch(1); armL = ARM.down(-1); armW = seg(t, 59.5, 60.2); head = { pitch: 0.05, yaw: 0.5, roll: 0.12 }; browY = 0.05; mouthK = pulse(t, 60.2, 61.4) * 0.7; }
+  if (t >= 53.5 && t < 55.6) { armL = ARM.count(-1, t); armR = ARM.count(1, t); armW = seg(t, 53.5, 54); head = { pitch: 0.45, yaw: 0 }; }
+  if (t >= 57 && t < 58.7) { armL = ARM.sweep(-1, t); armR = ARM.sweep(1, t); armW = 1; head = { pitch: 0.4, yaw: 0.1 }; torsoPitch = 0.18; }
+  if (t >= 58.5 && t < 62) { armR = ARM.scratch(1); armL = ARM.down(-1); armW = seg(t, 60, 60.6); head = { pitch: 0.05, yaw: 0.5, roll: 0.12 }; browY = 0.05; mouthK = pulse(t, 60.2, 61.4) * 0.7; }
   if (t >= 62) { armW = 0; head = { pitch: 0.12 + Math.sin(t * 1.8) * 0.07, yaw: 0.45 }; smileK = 0.85; }
-  clipperTono.visible = (t < 6.6 || (t >= 19.4 && t < 25.8)) && armW > 0.4;
+  clipperTono.visible = (t < 6.6 || (t >= 21.5 && t < 25.5)) && armW > 0.4;
   return { ...m, armL, armR, armW, head, mouthK, smileK, laughK, torsoPitch, browY, browTilt, gaze: { x: head.yaw * 0.8, y: -head.pitch * 0.5 } };
 }
 function custPose(i, t) {
@@ -729,19 +764,20 @@ function custPose(i, t) {
   let head = { pitch: 0.05, yaw: Math.sin(t * 0.5 + i * 2) * 0.12 }, smileK = 1.05, mouthK = 0;
   const seated = (a, b) => seg(t, a, a + 0.01) * (1 - seg(t, b, b + 0.7));
   if (i === 0) { sitK = seated(0, 6.6); if (t >= 6.6 && t < 7.6) { armR = ARM.pay(1); armW = 1; } }
-  if (i === 1) { sitK = seated(0, 20.8); if (t >= 20.8 && t < 22) { armR = ARM.wave(1, t); armW = 0.7; smileK = 1.3; } }
-  if (i === 2) { sitK = (t >= 22.6 && t < 28.4) ? seg(t, 22.6, 23.2) * (1 - seg(t, 28.4, 29.1)) : (t >= 54 ? seg(t, 54, 54.6) : 0); if (t >= 28.4 && t < 30.5) { armR = ARM.wave(1, t); armW = 0.7; smileK = 1.3; } }
-  if (i === 3) { sitK = (t >= 49 && t < 53) ? seg(t, 49, 49.6) * (1 - seg(t, 52.6, 53.2)) : 0; if (sitK > 0.5) head = { pitch: -0.48, yaw: 0 }; }
+  if (i === 1) { sitK = seated(0, 20.5); if (t >= 20.5 && t < 22) { armR = ARM.wave(1, t); armW = 0.7; smileK = 1.3; } }
+  if (i === 2) { sitK = (t >= 25.2 && t < 30) ? seg(t, 25.2, 25.8) * (1 - seg(t, 30, 30.7)) : (t >= 54 ? seg(t, 54, 54.6) : 0); if (t >= 30 && t < 31) { armR = ARM.wave(1, t); armW = 0.7; smileK = 1.3; } }
+  if (i === 3) { sitK = (t >= 47.5 && t < 53) ? seg(t, 47.5, 48.1) * (1 - seg(t, 52.6, 53.2)) : 0; if (sitK > 0.5) head = { pitch: -0.48, yaw: 0 }; }
   if (i === 4) {
-    if (t >= 43 && t < 44.4) { armR = ARM.holdJar(1); armW = seg(t, 43, 43.5); head = { pitch: 0.3, yaw: 0.2 }; }
-    if (t >= 44.4 && t < 48.2) { armR = t < 46.8 ? ARM.pay(1) : ARM.holdJar(1); armW = 1; smileK = 1.3; }
+    if (t >= 42 && t < 44.8) { armR = ARM.holdJar(1); armW = seg(t, 42, 42.5); head = { pitch: 0.3, yaw: 0.2 }; }
+    if (t >= 44.8 && t < 49.2) { armR = t < 46.2 ? ARM.pay(1) : ARM.holdJar(1); armW = 1; smileK = 1.3; }
   }
   if (i === 5) {
-    if (t >= 44.6 && t < 46) { armR = ARM.holdJar(1); armW = seg(t, 44.6, 45.1); head = { pitch: 0.3, yaw: 0.2 }; }
-    if (t >= 46 && t < 49.5) { armR = t < 48 ? ARM.pay(1) : ARM.holdJar(1); armW = 1; smileK = 1.3; }
+    if (t >= 42 && t < 48.8) { armR = ARM.holdJar(1); armW = seg(t, 42, 42.5); head = { pitch: 0.3, yaw: 0.2 }; }
+    if (t >= 48.8 && t < 54.9) { armR = t < 49.4 ? ARM.pay(1) : ARM.holdJar(1); armW = 1; smileK = 1.3; }
   }
+  if (i === 7) { sitK = (t >= 21 && t < 26) ? seg(t, 21, 21.6) * (1 - seg(t, 26, 26.7)) : 0; }
   // antre: sesekali lihat HP / ngobrol tetangga (kepala + tangan kecil)
-  const queueing = (t >= 18 && t < 28 && i >= 2 && i <= 9) || (t >= 57 && (i === 0 || i === 1 || i === 3 || i === 6 || i === 7));
+  const queueing = (t >= 20 && t < 27 && i >= 2 && i <= 7) || (t >= 62 && (i === 0 || i === 1 || i === 3 || i === 6 || i === 7));
   if (queueing && sitK < 0.1 && m.speed < 0.15) {
     head = { pitch: 0.22 + Math.sin(t * 0.8 + i) * 0.08, yaw: Math.sin(t * 0.55 + i * 1.7) * 0.3 };
     if (i % 2 === 0) { armL = ARM.holdJar(-1); armR = ARM.holdJar(1); armW = 0.75; }
@@ -749,38 +785,37 @@ function custPose(i, t) {
   return { ...m, sitK, armL, armR, armW, head, smileK, mouthK, gaze: { x: head.yaw * 0.7, y: -head.pitch * 0.4 } };
 }
 const custVisible = [
-  t => t < 10 || t >= 56.5,
-  t => t < 24 || t >= 56.5,
-  t => t >= 17.5,
-  t => t >= 18 || t >= 47.5,
-  t => (t >= 18.5 && t < 49) ,
-  t => (t >= 19 && t < 50),
-  t => (t >= 20.5 && t < 28.5) || t >= 56.5,
-  t => (t >= 17.5 && t < 27.5) || t >= 56.5,
+  t => t < 13 || t >= 52.5,
+  t => t < 30.1 || t >= 57,
+  t => (t >= 17 && t < 34.5) || t >= 54,
+  t => (t >= 17.5 && t < 29.5) || t >= 42,
+  t => (t >= 18 && t < 33.5) || (t >= 42 && t < 51),
+  t => (t >= 18.5 && t < 33.5) || (t >= 42 && t < 55),
+  t => (t >= 19 && t < 30) || t >= 54,
+  t => (t >= 17.5 && t < 31) || t >= 54,
   t => false,
   t => false,
 ];
 
 // ---------- kamera per adegan (cut antar kalimat, dolly/pan hidup di dalam) ----------
 const SHOTS = [
-  // [t0,t1, posA,posB, lookA,lookB] - dekat karakter, sisi bergantian
-  [0, 3, [0, 4.2, 25], [0.8, 3.9, 22.5], [0, 3.0, -2], [0, 2.9, -2]],
-  [3, 7.5, [-0.9, 2.7, 5.2], [-1.7, 2.6, 4.2], [-3.7, 1.85, -3.1], [-3.8, 1.8, -3.2]],
-  [7.5, 12, [9.0, 3.0, 9.6], [8.1, 2.9, 8.5], [4.8, 2.0, 0.7], [5.0, 1.95, 0.9]],
-  [12, 13.5, [-4.4, 2.6, 6.2], [-4.0, 2.55, 5.4], [-1.45, 1.95, 1.5], [-1.45, 1.9, 1.5]],
-  [13.5, 18, [4.0, 3.0, 10.2], [3.2, 2.9, 9.2], [-0.8, 1.9, 0.7], [-1.0, 1.85, 0.6]],
-  [18, 21.5, [-0.6, 3.0, 9.8], [0.4, 2.9, 8.8], [4.3, 1.85, -0.6], [4.2, 1.8, -1.0]],
-  [21.5, 26, [9.8, 3.1, 8.2], [8.9, 3.0, 7.2], [4.1, 1.85, -1.1], [4.0, 1.8, -1.4]],
-  [26, 30.5, [-6.2, 3.0, 7.8], [-5.5, 2.9, 7.0], [-0.1, 1.85, -0.7], [0.1, 1.8, -0.9]],
-  [30.5, 34, [0.1, 2.65, 7.0], [0.5, 2.6, 6.2], [2.45, 1.9, 1.2], [2.5, 1.85, 1.3]],
-  [34, 35.8, [1.5, 2.55, 7.0], [1.8, 2.5, 6.4], [2.9, 1.8, 1.64], [2.92, 1.78, 1.64]],
-  [35.8, 42, [7.8, 3.0, 8.8], [7.0, 2.9, 7.9], [2.65, 1.95, 0.9], [2.7, 1.9, 0.7]],
-  [42, 48, [2.4, 3.05, 4.8], [2.9, 2.95, 4.1], [4.9, 2.2, -4.7], [4.95, 2.15, -4.75]],
-  [48, 53, [3.4, 2.95, 5.2], [3.1, 2.85, 4.5], [2.3, 1.8, -4.2], [2.35, 1.75, -4.25]],
-  [53, 57, [-0.5, 2.9, 8.2], [-1.1, 2.8, 7.4], [-3.0, 1.85, -1.4], [-3.3, 1.8, -0.2]],
-  [57, 62, [-1.4, 4.0, 20.5], [-0.4, 3.8, 18.8], [0.6, 2.8, -1.2], [0.8, 2.75, -1.2]],
-  [62, 65, [0.7, 2.7, 8.0], [1.4, 2.65, 7.1], [3.45, 1.95, 0.6], [3.45, 1.9, 0.8]],
-  [65, 68.01, [0, 4.2, 24.5], [-0.7, 4.0, 22.2], [0, 3.0, -2], [0, 2.95, -2]],
+  [0, 3, [0, 4.5, 31], [0.8, 4.2, 28.5], [0, 3.0, -2], [0, 2.9, -2]],
+  [3, 7.5, [-0.4, 2.7, 2.4], [-1.1, 2.6, 1.8], [-5.2, 1.85, -3.5], [-5.3, 1.8, -3.55]],
+  [7.5, 12, [0.2, 3.0, 9.5], [1.0, 2.9, 8.6], [5.4, 2.0, 0.6], [5.5, 1.95, 0.8]],
+  [12, 13.5, [-5.8, 2.6, 6.4], [-5.2, 2.55, 5.6], [-2.0, 1.95, 1.5], [-2.0, 1.9, 1.5]],
+  [13.5, 18, [3.6, 3.0, 10.0], [2.8, 2.9, 9.0], [-1.6, 1.9, 0.9], [-1.7, 1.85, 0.8]],
+  [18, 21.5, [-0.8, 3.0, 10.5], [0.2, 2.9, 9.5], [5.6, 1.85, -0.4], [5.5, 1.8, -0.8]],
+  [21.5, 26, [11.0, 3.1, 8.5], [10.2, 3.0, 7.6], [5.4, 1.85, -1.2], [5.3, 1.8, -1.5]],
+  [26, 30.5, [-7.6, 3.0, 7.6], [-6.9, 2.9, 6.9], [-2.2, 1.85, -1.2], [-2.0, 1.8, -1.4]],
+  [30.5, 34, [0.8, 2.65, 8.6], [1.1, 2.6, 7.9], [1.2, 1.9, 1.9], [1.25, 1.85, 1.9]],
+  [34, 35.8, [0.2, 2.55, 7.2], [0.5, 2.5, 6.6], [1.55, 1.8, 1.9], [1.57, 1.78, 1.9]],
+  [35.8, 42, [8.6, 3.0, 9.2], [7.8, 2.9, 8.4], [1.4, 1.95, 1.2], [1.45, 1.9, 1.0]],
+  [42, 48, [9.2, 3.05, 3.0], [8.6, 2.95, 2.4], [5.7, 2.05, -3.7], [5.75, 2.0, -3.75]],
+  [48, 53, [8.6, 3.3, 2.4], [8.3, 3.2, 1.9], [6.8, 1.85, -2.4], [6.85, 1.8, -2.45]],
+  [53, 57, [-1.4, 2.9, 8.6], [-2.0, 2.8, 7.9], [-4.6, 1.85, -1.2], [-4.7, 1.8, -1.0]],
+  [57, 62, [-1.2, 4.2, 25.5], [-0.2, 4.0, 23.5], [0.4, 2.9, -1.2], [0.6, 2.85, -1.2]],
+  [62, 65, [8.0, 2.7, 8.8], [8.0, 2.65, 8.0], [8.0, 1.9, 1.5], [8.0, 1.85, 1.6]],
+  [65, 68.01, [0, 4.5, 30], [-0.7, 4.3, 27.5], [0, 3.0, -2], [0, 2.95, -2]],
 ];
 function cameraAt(t) {
   let sh = SHOTS[SHOTS.length - 1];
@@ -809,20 +844,20 @@ window.renderFrame = function (t) {
   scene.updateMatrixWorld(true);
 
   // papan gratis dibuka Bayu (tutup meluncur jatuh 9.2-10.2)
-  const unveilK = seg(t, 9.2, 10.2);
+  const unveilK = seg(t, 10.6, 11.4);
   gratisCover.visible = unveilK < 1;
   gratisCover.position.set(0, 2.15 - unveilK * 1.95, 0.06 + unveilK * 0.4);
   gratisCover.rotation.x = unveilK * 1.25;
   // cape pelanggan duduk
-  capeTono.visible = t < 6.6 || (t >= 19 && t < 25.6);
-  capeBayu.visible = t < 20.8 || (t >= 22.6 && t < 28.4) || t >= 54;
-  capeWash.visible = t >= 49 && t < 53;
-  foam.visible = t >= 49.2 && t < 53;
+  capeTono.visible = t < 6.6 || (t >= 21 && t < 26);
+  capeBayu.visible = t < 20.5 || (t >= 25.2 && t < 30) || t >= 54.6;
+  capeWash.visible = t >= 47.5 && t < 53;
+  foam.visible = t >= 50 && t < 53.2;
   foamHead.visible = foam.visible;
-  if (foamHead.visible) foamHead.position.set(2.07, 2.38 + Math.sin(t * 8.2) * 0.03, -3.82); foamHead.scale.setScalar(1.25);
+  if (foamHead.visible) foamHead.position.set(7.6, 2.28 + Math.sin(t * 8.2) * 0.03, -1.88); foamHead.scale.setScalar(1.35);
   if (foam.visible) { const s = 0.85 + Math.sin(t * 6) * 0.1; foam.scale.set(s, 0.9 + Math.sin(t * 8.2) * 0.14, s); }
   // buku catatan nempel tangan Bayu
-  notebook.visible = t >= 34 && t < 42.4; notebook.scale.setScalar(1.4);
+  notebook.visible = t >= 34.5 && t < 42.4; notebook.scale.setScalar(1.4);
   if (notebook.visible) {
     const hl = handWorld(bayu, -1), hr = handWorld(bayu, 1);
     const mid = t < 36 ? hl.clone().add(hr).multiplyScalar(0.5) : hl.clone().add(new THREE.Vector3(0.16, 0.1, 0.14));
@@ -830,28 +865,28 @@ window.renderFrame = function (t) {
     notebook.rotation.set(-0.32, bayuPose(t).yaw, 0.04);
   }
   // pomade di tangan pembeli + uang bayar
-  jarHand.visible = t >= 43.2 && t < 48.2;
+  jarHand.visible = t >= 42 && t < 49.2;
   if (jarHand.visible) jarHand.position.copy(handWorld(cust[4], 1)).add(new THREE.Vector3(0, 0.1, 0.05));
-  jarHand2.visible = t >= 44.8 && t < 49.5;
+  jarHand2.visible = t >= 42 && t < 54.9;
   if (jarHand2.visible) jarHand2.position.copy(handWorld(cust[5], 1)).add(new THREE.Vector3(0, 0.1, 0.05));
   money1.visible = t >= 6.7 && t < 7.45;
   if (money1.visible) { money1.position.copy(handWorld(cust[0], 1)).add(new THREE.Vector3(0, 0.12, 0.06)); money1.rotation.set(-0.4, 0.4, 0.1); }
-  money2.visible = (t >= 45.4 && t < 46.9) || (t >= 46.9 && t < 48.1);
+  money2.visible = (t >= 45.2 && t < 46.4) || (t >= 48.9 && t < 49.4);
   if (money2.visible) {
-    const holder = t < 46.9 ? cust[4] : cust[5];
+    const holder = t < 46.4 ? cust[4] : cust[5];
     money2.position.copy(handWorld(holder, 1)).add(new THREE.Vector3(-0.14, 0.2, 0.08));
     money2.rotation.set(-0.4, -0.3, 0.08);
   }
   moneyTono.visible = t >= 53.9 && t < 55.7;
   if (moneyTono.visible) { moneyTono.position.copy(handWorld(tono, -1)).add(new THREE.Vector3(0, 0.13, 0.07)); moneyTono.rotation.set(-0.5, 0.2, 0.12); }
-  broom.visible = t >= 55.7 && t < 57.6;
+  broom.visible = t >= 57 && t < 58.7;
   if (broom.visible) {
     const mid = handWorld(tono, -1).add(handWorld(tono, 1)).multiplyScalar(0.5);
     broom.position.copy(mid).add(new THREE.Vector3(Math.sin(t * 2.6) * 0.24, -0.55, 0.42));
     broom.rotation.set(0.5, 0.15, Math.sin(t * 2.6) * 0.22);
   }
   // rak pomade: jar berkurang dibeli + label berdenyut halus saat hitungan
-  pomadeJars.forEach((jar, i) => { jar.visible = !(i >= 9 && t >= 43.2) && !(i >= 10 && t >= 44.8); });
+  pomadeJars.forEach((jar, i) => { jar.visible = !(i >= 9 && t >= 42) && !(i >= 10 && t >= 42); });
   const labelPulse = (t >= 42 && t < 48) ? 1 + Math.sin(t * 5) * 0.025 : 1;
   pomadeLabel.scale.set(labelPulse, labelPulse, 1);
   // uang untung menumpuk 48-53
@@ -873,15 +908,15 @@ window.renderFrame = function (t) {
     lf.rotation.set(t * 1.9 + u.ph, u.ph, t * 1.4);
   });
   // potongan rambut jatuh dari kepala pelanggan yang dicukur
-  const cuttingBayu = (t < 7.5) || (t >= 12.6 && t < 20.8) || (t >= 22.6 && t < 28.4) || (t >= 54.2 && t < 61.5);
-  const cuttingTono = t < 6.6 || (t >= 19.4 && t < 25.8);
+  const cuttingBayu = (t < 6.2) || (t >= 16 && t < 20.5) || (t >= 25.2 && t < 28.5) || (t >= 54.6 && t < 59.5);
+  const cuttingTono = t < 6.6 || (t >= 21.5 && t < 25.5);
   clippings.forEach((cp, i) => {
     const atBayu = i % 2 === 0;
     cp.visible = atBayu ? cuttingBayu : cuttingTono;
     if (!cp.visible) return;
-    const cx = atBayu ? 2.84 : -3.92, u = cp.userData;
+    const cx = atBayu ? 4.37 : -5.63, u = cp.userData;
     const fall = (t * 0.55 + u.ph) % 1;
-    cp.position.set(cx + u.dx, 2.25 - fall * 1.05, -3.22 + u.dz); cp.scale.setScalar(1.5);
+    cp.position.set(cx + u.dx, 2.25 - fall * 1.05, -3.52 + u.dz); cp.scale.setScalar(1.5);
     cp.rotation.set(u.rot + t * 2.2, u.rot, t * 1.7);
     cp.material = M(0x33241a, 0.9);
   });
@@ -894,6 +929,28 @@ window.renderFrame = function (t) {
   window.__dbg = { t: +t.toFixed(2), calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
   renderer.render(scene, camera);
   return window.__dbg;
+};
+
+window.__audit = function () {
+  const actors = [
+    ['bayu', bayuMotion, () => true], ['tono', tonoMotion, () => true],
+    ...custMotion.map((m, i) => ['cust' + i, m, custVisible[i]]),
+  ];
+  const maxSpeed = {}, close = [];
+  for (let t = 0; t <= TOTAL; t += 0.1) {
+    const ps = actors.map(([n, m, vis]) => { const p = m(t); return { n, x: p.x, z: p.z, speed: p.speed, vis: vis(t) }; });
+    ps.forEach(p => { if (p.vis) maxSpeed[p.n] = Math.max(maxSpeed[p.n] || 0, p.speed); });
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+      if (!ps[i].vis || !ps[j].vis) continue;
+      const d = Math.hypot(ps[i].x - ps[j].x, ps[i].z - ps[j].z);
+      if (d < 1.02) close.push({ t: +t.toFixed(1), a: ps[i].n, b: ps[j].n, d: +d.toFixed(2) });
+    }
+  }
+  Object.keys(maxSpeed).forEach(k => maxSpeed[k] = +maxSpeed[k].toFixed(2));
+  const byPair = {};
+  close.forEach(c => { const k = c.a + '-' + c.b; if (!byPair[k]) byPair[k] = { n: 0, min: 9, t0: c.t, t1: c.t };
+    byPair[k].n++; byPair[k].min = Math.min(byPair[k].min, c.d); byPair[k].t1 = c.t; });
+  return { maxSpeed, closeCount: close.length, byPair };
 };
 window.renderFrameData = function (t) {
   window.renderFrame(t);
