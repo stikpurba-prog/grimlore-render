@@ -1,1 +1,1 @@
-export const ITEM='01-pagi-cerah';
+export const ITEM='02-siang-terik';
