@@ -24,7 +24,7 @@ function textBoard(w,h,text,bg){
  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t}));
 }
-const bin=atob(BANGUNAN_B64['barbershop-lebar20']);const bytes=new Uint8Array(bin.length);
+const bin=atob(BANGUNAN_B64['barbershop-lebar20-kosongan']);const bytes=new Uint8Array(bin.length);
 for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
 new GLTFLoader().parseAsync(bytes.buffer,'').then(gt=>{
  const b=gt.scene; b.position.set(0,0,-4.2); b.scale.set(1,1,1); // lebar 20 x dalam 10 x tinggi 9.6, tanpa skala
