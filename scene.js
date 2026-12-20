@@ -4,7 +4,7 @@ import { clamp01, clamp, lerp, smooth, smoother, easeIO, easeOut, easeOutBack,
 import { buildDimasV15, buildCharacter, CAST } from './rig-karakter-v15.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { BANGUNAN_B64 } from './bangunan-data.js';
-import { TOOLS_B64 } from './tools-data.js'; // Flora (pohon) + Sky (langit) Rama Nararya MIT
+import { INTERIOR_B64 } from './interior-data.js'; // 8 item interior Sculta
 
 // ===== TUKANG CUKUR GRATIS, KOK BISA KAYA? — raw preview tanpa VO =====
 // Script user verbatim (naskah-dari-bos.txt). TANPA teks narasi/subtitle:
@@ -16,19 +16,19 @@ const SCALE = parseFloat(_q.get('scale') || '1');
 const W = Math.round(540 * SCALE), H = Math.round(960 * SCALE), TOTAL = 68;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(W, H); renderer.shadowMap.enabled = _q.get('shadow') !== '0'; renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.3;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.24; // sore emas
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xcfe8f7, 48, 110);
+scene.fog = new THREE.Fog(0xf2d8b0, 55, 140); // sore emas
 const camera = new THREE.PerspectiveCamera(52, W / H, 0.1, 200);
-const sun = new THREE.DirectionalLight(0xfff0d0, 4.25); sun.position.set(9, 12, 9); sun.castShadow = true;
+const sun = new THREE.DirectionalLight(0xffb45e, 3.9); sun.position.set(-18, 6, 10); // matahari sore rendah kiri sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4;
-sun.shadow.camera.left = -20; sun.shadow.camera.right = 20; sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20;
+sun.shadow.camera.left = -30; sun.shadow.camera.right = 30; sun.shadow.camera.top = 26; sun.shadow.camera.bottom = -26;
 sun.shadow.bias = -0.0004; scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xbfe6ff, 0xf0dcb0, 1.7));
-scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-const fill = new THREE.DirectionalLight(0xeaf6ff, 1.2); fill.position.set(-7, 5, 10); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xa8c4e8, 0xe8c090, 1.05));
+scene.add(new THREE.AmbientLight(0xffffff, 0.32));
+const fill = new THREE.DirectionalLight(0xffd9a0, 0.85); fill.position.set(10, 6, 12); scene.add(fill);
 
 
 let seed = 23; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -71,16 +71,16 @@ const g = new THREE.Group(); scene.add(g);
 // langit + awan
 {
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 256; const c2 = cv.getContext('2d');
-  const gr = c2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#1478c8'); gr.addColorStop(0.55, '#5fc2f2'); gr.addColorStop(1, '#d8f4ff');
+  const gr = c2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#5f8fd0'); gr.addColorStop(0.62, '#ffd9a0'); gr.addColorStop(1, '#ffd9a0');
   c2.fillStyle = gr; c2.fillRect(0, 0, 16, 256);
-  const t = new THREE.TextureLoader().load('data:image/png;base64,' + TOOLS_B64['sky-siang']); // Sky siang_tropis
+  const t = new THREE.CanvasTexture(cv); // langit sore emas model 3
   t.colorSpace = THREE.SRGBColorSpace;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false }));
   g.add(dome);
 }
 const clouds = [];
 for (let i = 0; i < 5; i++) {
-  const cl = new THREE.Group(); const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, fog: false });
+  const cl = new THREE.Group(); const cm = new THREE.MeshBasicMaterial({ color: 0xffe4c0, transparent: true, opacity: 0.85, fog: false });
   [[0, 0, 0, 1.3], [1.2, 0.12, 0, 0.92], [-1.15, 0.08, 0, 0.88], [0.45, 0.45, 0, 0.82]].forEach(p => {
     const s = new THREE.Mesh(new THREE.SphereGeometry(p[3], 18, 12), cm); s.position.set(p[0], p[1], p[2]); s.scale.y = 0.5; cl.add(s);
   });
@@ -90,33 +90,255 @@ for (let i = 0; i < 5; i++) {
 // tanah: trotoar + jalan
 {
   const base = box(180, 0.1, 150, 0x86b45e, 0, -0.16, 18, 1); base.castShadow = false; g.add(base);
-  const pave = box(90, 0.24, 9.5, 0xcbb99a, 0, 0.06, 3.1, 0.95); pave.castShadow = false; g.add(pave);
-  for (let x = -14; x <= 14; x += 2.0) { const line = box(0.06, 0.012, 9.4, 0xb3a07e, x, 0.186, 3.1, 0.95); line.castShadow = false; g.add(line); }
-  const road = box(90, 0.1, 30, 0x4a4d55, 0, -0.05, 22.9, 0.98); road.castShadow = false; g.add(road);
-  for (let x = -14; x <= 14; x += 2.6) { const dash = box(1.4, 0.014, 0.18, 0xf5eeda, x, 0.01, 11.7, 0.9); dash.castShadow = false; g.add(dash); }
-  const curb = box(90, 0.2, 0.4, 0x9a8d72, 0, 0.08, 7.95, 0.95); curb.castShadow = false; g.add(curb);
-  const grass = box(90, 0.1, 22, 0x7fae56, 0, -0.05, -17.2, 1); grass.castShadow = false; g.add(grass);
-  for (let x = -20; x <= 20; x += 2.6) { const dash = box(1.4, 0.014, 0.18, 0xf5eeda, x, 0.01, 17.5, 0.9); dash.castShadow = false; g.add(dash); }
+  const pave = box(130, 0.24, 9.5, 0xcbb99a, 0, 0.06, 3.1, 0.95); pave.castShadow = false; g.add(pave);
+  for (let x = -28; x <= 28; x += 2.0) { const line = box(0.06, 0.012, 9.4, 0xb3a07e, x, 0.186, 3.1, 0.95); line.castShadow = false; g.add(line); }
+  const road = box(130, 0.1, 30, 0x4a4d55, 0, -0.05, 22.9, 0.98); road.castShadow = false; g.add(road);
+  for (let x = -28; x <= 28; x += 2.6) { const dash = box(1.4, 0.014, 0.18, 0xf5eeda, x, 0.01, 11.7, 0.9); dash.castShadow = false; g.add(dash); }
+  const curb = box(130, 0.2, 0.4, 0x9a8d72, 0, 0.08, 7.95, 0.95); curb.castShadow = false; g.add(curb);
+  const grass = box(130, 0.1, 22, 0x7fae56, 0, -0.05, -17.2, 1); grass.castShadow = false; g.add(grass);
+  for (let x = -28; x <= 28; x += 2.6) { const dash = box(1.4, 0.014, 0.18, 0xf5eeda, x, 0.01, 17.5, 0.9); dash.castShadow = false; g.add(dash); }
   for (let i = 0; i < 6; i++) { const zebra = box(0.85, 0.014, 4.6, 0xf2f2ea, -9.5 + i * 1.05, 0.012, 11.2, 0.9); zebra.castShadow = false; g.add(zebra); }
 }
-function tree(x, z, s = 1) {
-  const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s);
-  const trunk = cap3(0.16, 2.0, 0x6e4525, 0, 1.25, 0); trunk.rotation.z = 0.05; t.add(trunk);
-  [[-0.6,2.4,0.7],[0.6,2.5,-0.65],[0.1,2.7,0.35],[-0.25,2.75,-0.4]].forEach(p=>{const br=cap3(0.07,1.05,0x6e4525,p[0]*0.55,p[1],0);br.rotation.z=p[2];t.add(br);});
-  const greens = [0x2e7a26, 0x3c9433, 0x4cab3e, 0x63c24c, 0x357f2c];
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.39996, rr = 0.35 + (i % 7) * 0.19, yy = 2.85 + ((i * 37) % 10) * 0.14;
-    const leaf = sph(0.52, greens[i % 5], Math.cos(a) * rr, yy, Math.sin(a) * rr * 0.85, 1.25, 0.52, 0.72);
-    leaf.rotation.set(Math.sin(a) * 0.6, -a, Math.cos(a) * 0.6); t.add(leaf);
-  }
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2;
-    const hang = sph(0.4, greens[(i + 2) % 5], Math.cos(a) * 1.35, 2.55 + (i % 3) * 0.18, Math.sin(a) * 1.1, 0.55, 1.15, 0.4);
-    hang.rotation.set(Math.sin(a) * 0.45, -a, Math.cos(a) * 0.45); t.add(hang);
-  }
-  g.add(t); return t;
+// ===== pohon durian kemarin v4 (aturan 50, kode aset yang sama) =====
+function canvasTex(w,h,draw,rx=1,ry=1){
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ draw(cv.getContext('2d'),w,h);
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
+ t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
-const trees = [tree(-10.6, 0.2, 1.35), tree(10.6, 0.2, 1.3), tree(0, -5.6, 1.2), tree(-19.5, 2.5, 1.5), tree(19.8, 2.8, 1.45), tree(-14.5, -9.5, 1.4), tree(15, -10, 1.35), tree(-11.8, -7.5, 1.25), tree(11.8, -7.5, 1.25)];
+function plankTex(base='#e8dcc0',line='rgba(120,90,55,.55)'){
+ return canvasTex(256,256,(g)=>{
+  g.fillStyle=base;g.fillRect(0,0,256,256);
+  for(let i=0;i<7;i++){const x=i*37;
+   g.fillStyle=`rgba(255,255,255,${0.03+rnd()*0.05})`;g.fillRect(x,0,37,256);
+   g.fillStyle=line;g.fillRect(x,0,2.5,256);
+   for(let k=0;k<9;k++){g.strokeStyle='rgba(140,105,60,.28)';g.lineWidth=1.2;
+    g.beginPath();const gx=x+5+rnd()*28;g.moveTo(gx,0);
+    g.bezierCurveTo(gx+3,80,gx-3,170,gx+2,256);g.stroke();}
+  }
+ },2,1);
+}
+function texMesh(geo,tex,x=0,y=0,z=0,rough=0.92){
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:rough}));
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;
+}
+let leafGeoCache=null;
+function leafGeoV3(){
+ if(leafGeoCache)return leafGeoCache;
+ // satu helai daun memanjang melengkung, meruncing di ujung
+ const geo=new THREE.PlaneGeometry(0.17,0.55,1,5);
+ const pos=geo.attributes.position;
+ for(let v=0;v<pos.count;v++){
+  const x=pos.getX(v),y=pos.getY(v),t=y/0.55+0.5;
+  const wf=Math.sin(Math.PI*Math.min(1,0.12+0.88*t));
+  pos.setX(v,x*wf);
+  pos.setZ(v,-Math.pow(t,2)*0.16+Math.abs(x)*0.35); // melengkung turun + lipatan V
+ }
+ geo.translate(0,0.27,0);geo.computeVertexNormals();
+ leafGeoCache=geo;return geo;
+}
+const leafMatV3=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:0.9});
+function leafClusterV3(clusters,count,leafScale=1,tint=0){
+ // clusters: [{p:[x,y,z],r:radius}] daun menempel di kulit gerombol, mengarah keluar+menjuntai
+ const inst=new THREE.InstancedMesh(leafGeoV3(),leafMatV3,count);
+ const d=new THREE.Object3D(),col=new THREE.Color();
+ const greens=[0x2e6b27,0x3c8433,0x4c9a3e,0x5cab4a,0x357a2c,0x6bb657,0x2a5f24];
+ for(let i=0;i<count;i++){
+  const c=clusters[i%clusters.length];
+  const th=rnd()*Math.PI*2,ph=Math.acos(2*rnd()-1),rr=c.r*(0.72+0.38*rnd());
+  const px=c.p[0]+Math.sin(ph)*Math.cos(th)*rr;
+  const py=c.p[1]+Math.cos(ph)*rr*0.78;
+  const pz=c.p[2]+Math.sin(ph)*Math.sin(th)*rr;
+  d.position.set(px,py,pz);
+  // daun mengarah keluar dari pusat gerombol lalu menjuntai ke bawah
+  d.lookAt(px*2-c.p[0],py-0.55,pz*2-c.p[2]);
+  d.rotateX(-0.5-rnd()*0.7);d.rotateZ(rnd()*Math.PI*2);
+  const sc=leafScale*(0.8+rnd()*0.55);d.scale.set(sc,sc*(0.9+rnd()*0.4),sc);
+  d.updateMatrix();inst.setMatrixAt(i,d.matrix);
+  col.setHex(greens[Math.floor(rnd()*greens.length)]);
+  if(tint)col.lerp(new THREE.Color(tint),0.35);
+  col.offsetHSL(0,0,(rnd()-0.5)*0.05);
+  inst.setColorAt(i,col);
+ }
+ inst.castShadow=true;inst.receiveShadow=true;
+ return inst;
+}
+function branchV3(g,from,dir,len,r0){
+ // cabang meruncing dari titik from ke arah dir, kembalikan titik ujung
+ const end=new THREE.Vector3(from[0]+dir[0]*len,from[1]+dir[1]*len,from[2]+dir[2]*len);
+ const mid=new THREE.Vector3((from[0]+end.x)/2,(from[1]+end.y)/2,(from[2]+end.z)/2);
+ const br=cyl(r0*0.45,r0,len,0x6e4f30,mid.x,mid.y,mid.z,9);
+ br.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+  new THREE.Vector3(dir[0],dir[1],dir[2]).normalize());
+ g.add(br);
+ return [end.x,end.y,end.z];
+}
+function pohonV3(h=5.2,fruits=9){
+ const g=new THREE.Group();
+ const trunkH=h*0.52;
+ const trunk=texMesh(new THREE.CylinderGeometry(h*0.028,h*0.06,trunkH,14),plankTex('#7a5a38'),0,trunkH/2,0);
+ g.add(trunk);
+ g.add(cyl(h*0.07,h*0.09,h*0.07,0x64462a,0,h*0.035,0,14));
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2+0.3;
+  const rt=cone(h*0.035,h*0.13,0x6e4f30,Math.cos(a)*h*0.07,h*0.04,Math.sin(a)*h*0.07,8);
+  rt.rotation.z=Math.cos(a)*0.8;rt.rotation.x=-Math.sin(a)*0.8;g.add(rt);}
+ // cabang utama menyebar + ranting, gerombol daun di tiap ujung
+ const clusters=[{p:[0,h*0.94,0],r:h*0.3}];
+ const tips=[];
+ for(let i=0;i<8;i++){
+  const a=i/8*Math.PI*2+rnd()*0.5,tilt=0.5+rnd()*0.45;
+  const dir=[Math.cos(a)*Math.sin(tilt),Math.cos(tilt),Math.sin(a)*Math.sin(tilt)];
+  const tip=branchV3(g,[0,trunkH*0.92,0],dir,h*(0.34+rnd()*0.1),h*0.026);
+  tips.push(tip);
+  clusters.push({p:tip,r:h*(0.17+rnd()*0.05)});
+  for(let k=0;k<2;k++){
+   const a2=a+(rnd()-0.5)*1.1,t2=tilt+0.25+rnd()*0.3;
+   const tip2=branchV3(g,tip,[Math.cos(a2)*Math.sin(t2),Math.cos(t2),Math.sin(a2)*Math.sin(t2)],h*0.18,h*0.013);
+   clusters.push({p:tip2,r:h*0.13});
+  }
+ }
+ clusters.push({p:[0,h*0.78,0],r:h*0.34});
+ g.add(leafClusterV3(clusters,Math.round(h*360),h*0.125));
+ // buah tersebar keliling tajuk di ketinggian bervariasi, menggantung dari tangkai
+ for(let i=0;i<fruits;i++){
+  const a=i*2.39996+0.9,rr=h*(0.3+((i*29)%10)/10*0.18);
+  const fy=h*(0.58+((i*37)%10)/10*0.28);
+  const d=durian(0.2);
+  d.position.set(Math.cos(a)*rr,fy,Math.sin(a)*rr);
+  d.rotation.z=Math.sin(i*3.1)*0.2;g.add(d);
+  g.add(cyl(0.018,0.018,0.3,0x6b4a2a,Math.cos(a)*rr,fy+0.32,Math.sin(a)*rr,6));
+ }
+ return g;
+}
+let durianSkinTexCache=null;
+function durianSkinTex(){
+ if(durianSkinTexCache)return durianSkinTexCache;
+ durianSkinTexCache=canvasTex(512,512,(g,w,h)=>{
+  // dasar gradasi hijau zaitun -> kuning kehijauan -> coklat kekuningan
+  const gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,'#66782a');gr.addColorStop(0.35,'#7c8c31');
+  gr.addColorStop(0.62,'#8f9438');gr.addColorStop(0.85,'#7f8132');gr.addColorStop(1,'#656e2b');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  // bercak besar kuning & coklat kekuningan (kulit durian matang tidak polos)
+  const blotch=['rgba(205,170,62,.38)','rgba(185,142,50,.34)','rgba(218,188,82,.30)',
+   'rgba(140,116,44,.34)','rgba(105,116,38,.40)','rgba(224,200,105,.26)'];
+  for(let i=0;i<260;i++){
+   const x=rnd()*w,y=rnd()*h,r=14+rnd()*52;
+   const rg=g.createRadialGradient(x,y,0,x,y,r);
+   const c=blotch[i%blotch.length];
+   rg.addColorStop(0,c);rg.addColorStop(1,'rgba(0,0,0,0)');
+   g.fillStyle=rg;g.beginPath();g.ellipse(x,y,r,r*(0.55+rnd()*0.6),rnd()*3.14,0,6.29);g.fill();
+  }
+  // bintik kasar kecil kuning/coklat/gelap = tekstur sela duri
+  const dots=['rgba(226,198,105,.42)','rgba(196,160,66,.45)','rgba(132,104,42,.45)',
+   'rgba(82,90,32,.5)','rgba(238,218,140,.32)'];
+  for(let i=0;i<6500;i++){
+   g.fillStyle=dots[i%dots.length];
+   const x=rnd()*w,y=rnd()*h,r=0.6+rnd()*1.7;
+   g.beginPath();g.arc(x,y,r,0,6.29);g.fill();
+  }
+  // garis ruas memanjang (5 juring) coklat kekuningan gelap, sedikit bergelombang
+  g.strokeStyle='rgba(105,88,34,.55)';g.lineWidth=5;g.lineCap='round';
+  for(let s=0;s<5;s++){
+   const x0=(s+0.5)/5*w;g.beginPath();
+   for(let y=0;y<=h;y+=16){const x=x0+Math.sin(y*0.02+s*1.7)*7;y===0?g.moveTo(x,y):g.lineTo(x,y);}
+   g.stroke();
+   g.strokeStyle='rgba(226,198,96,.35)';g.lineWidth=2;
+   g.beginPath();
+   for(let y=0;y<=h;y+=16){const x=x0+6+Math.sin(y*0.02+s*1.7)*7;y===0?g.moveTo(x,y):g.lineTo(x,y);}
+   g.stroke();g.strokeStyle='rgba(105,88,34,.55)';g.lineWidth=5;
+  }
+ },2,1);
+ return durianSkinTexCache;
+}
+let durianFleshTexCache=null;
+function durianFleshTex(){
+ if(durianFleshTexCache)return durianFleshTexCache;
+ durianFleshTexCache=canvasTex(256,256,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,w,h);
+  gr.addColorStop(0,'#f8d95e');gr.addColorStop(0.5,'#f3c53f');gr.addColorStop(1,'#eaa92c');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  for(let i=0;i<180;i++){ // serat/kerut lembut daging
+   const x=rnd()*w,y=rnd()*h,r=8+rnd()*30;
+   const rg=g.createRadialGradient(x,y,0,x,y,r);
+   rg.addColorStop(0,i%2?'rgba(255,240,170,.34)':'rgba(220,160,40,.24)');
+   rg.addColorStop(1,'rgba(0,0,0,0)');
+   g.fillStyle=rg;g.beginPath();g.ellipse(x,y,r,r*0.5,rnd()*3.14,0,6.29);g.fill();
+  }
+  g.strokeStyle='rgba(205,145,35,.16)';g.lineWidth=1.5;
+  for(let i=0;i<14;i++){const y=rnd()*h;g.beginPath();g.moveTo(0,y);
+   g.quadraticCurveTo(w/2,y+(rnd()-0.5)*36,w,y+(rnd()-0.5)*20);g.stroke();}
+ });
+ return durianFleshTexCache;
+}
+// geometri duri piramida (4 sisi) bergradasi warna pangkal->ujung
+function durianSpikeGeo(baseR,height){
+ const geo=new THREE.ConeGeometry(baseR,height,4,3);
+ geo.rotateY(Math.PI/4); // sisi datar menghadap keluar, terbaca piramida
+ const pos=geo.attributes.position,cols=[];
+ const cBase=new THREE.Color(0x4e5a20),cMid=new THREE.Color(0x828c33),
+       cTip=new THREE.Color(0xc7a94a),c=new THREE.Color();
+ for(let i=0;i<pos.count;i++){
+  const t=THREE.MathUtils.clamp((pos.getY(i)+height/2)/height,0,1);
+  if(t<0.55)c.copy(cBase).lerp(cMid,t/0.55);else c.copy(cMid).lerp(cTip,(t-0.55)/0.45);
+  cols.push(c.r,c.g,c.b);
+ }
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+ return geo;
+}
+const durianSpikeMat=new THREE.MeshStandardMaterial({
+ vertexColors:true,roughness:0.92,flatShading:true});
+function durianStem(r){
+ const g=new THREE.Group();
+ const stem=cyl(r*0.09,r*0.14,r*0.72,0x7a5527,0,r*1.42,0,12);
+ stem.material=new THREE.MeshStandardMaterial({color:0x7a5527,roughness:0.95});
+ stem.rotation.z=0.07;g.add(stem);
+ for(let i=0;i<3;i++){ // ruas tangkai coklat
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(r*(0.1-i*0.01),r*0.016,8,20),M(0x5d3f1c,0.95));
+  ring.position.set(-Math.sin(0.07)*r*(0.18+i*0.2),r*(1.24+i*0.2),0);
+  ring.rotation.x=Math.PI/2;ring.rotation.z=0.07;ring.castShadow=true;g.add(ring);
+ }
+ const top=cyl(r*0.085,r*0.09,r*0.05,0xa8843f,-Math.sin(0.07)*r*0.72,r*1.78,0,12);
+ top.rotation.z=0.07;g.add(top); // potongan tangkai kekuningan
+ return g;
+}
+function durianV4(r=0.32){
+ const g=new THREE.Group();
+ // badan bertekstur (map + bump dari tekstur yang sama)
+ const skin=durianSkinTex();
+ const core=new THREE.Mesh(new THREE.SphereGeometry(r,40,30),
+  new THREE.MeshStandardMaterial({map:skin,bumpMap:skin,bumpScale:r*0.6,roughness:0.94}));
+ core.scale.set(1,1.18,1);core.castShadow=true;core.receiveShadow=true;g.add(core);
+ // duri piramida rapat
+ const N=Math.round(THREE.MathUtils.clamp(r*820,170,460));
+ const inst=new THREE.InstancedMesh(durianSpikeGeo(r*0.105,r*0.34),durianSpikeMat,N);
+ const d=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),col=new THREE.Color();
+ const tintA=new THREE.Color(0xffffff),tintB=new THREE.Color(0xffe9a0),tintC=new THREE.Color(0xd8c078);
+ for(let i=0;i<N;i++){
+  const th=i*2.39996,ph=Math.acos(1-2*(i+0.5)/N);
+  const dir=new THREE.Vector3(Math.sin(ph)*Math.cos(th),Math.cos(ph)*1.18,Math.sin(ph)*Math.sin(th)).normalize();
+  // posisi di permukaan ellipsoid, pangkal duri sedikit tenggelam
+  d.position.set(dir.x*r*0.97,dir.y*r*1.15,dir.z*r*0.97);
+  d.quaternion.setFromUnitVectors(up,dir);
+  d.rotateY(((i*53)%10)/10*Math.PI); // putaran acak semu agar tidak seragam
+  const sc=0.82+((i*37)%10)/10*0.42;
+  d.scale.set(sc,sc*(0.9+((i*29)%10)/10*0.35),sc);
+  d.updateMatrix();inst.setMatrixAt(i,d.matrix);
+  const t=((i*41)%10)/10;
+  col.copy(tintA).lerp(t<0.6?tintB:tintC,t*0.45); // variasi kekuningan antar duri
+  inst.setColorAt(i,col);
+ }
+ inst.castShadow=true;inst.receiveShadow=true;g.add(inst);
+ g.add(durianStem(r));
+ return g;
+}
+// ganti durian global: pohon, lapak, gerobak otomatis memakai kulit baru
+const durian=durianV4;
+const trees = [];
+[[-23.8, 2.6, 1.85], [23.8, 2.6, 1.8], [-14.5, -13.5, 1.5], [14.5, -13.5, 1.45]].forEach(([x, z, sc]) => {
+  const tr = pohonV3(5.4, 10); tr.scale.setScalar(sc); tr.position.set(x, 0.18, z); tr.rotation.y = x * 0.37;
+  g.add(tr); trees.push(tr);
+});
 // ---------- barbershop ----------
 const poleTexList = [];
 function barberPole(x, z) {
@@ -214,55 +436,89 @@ function glbFromB64(name) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return gltfLoader.parseAsync(bytes.buffer, '');
 }
+function glbInterior(name) {
+  const bin = atob(INTERIOR_B64[name]); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return gltfLoader.parseAsync(bytes.buffer, '');
+}
 const buildingsReady = Promise.all([
-  glbFromB64('barbershop-tono'), glbFromB64('barbershop-bayu'),
-  glbFromB64('warung'), glbFromB64('rumah'),
-]).then(([tonoGltf, bayuGltf, warungGltf, rumahGltf]) => {
-  // MAP: warung kopi kiri, rumah kanan, perumahan belakang - semua berjarak, tidak dempet
-  const mapPlaces = [
-    [warungGltf, -19.4, -3.6, 0, 1.24], [rumahGltf, 19.4, -3.8, 0, 1.24],
-  ];
-  mapPlaces.forEach(([gt, cx, cz, ry, sc]) => {
-    const b = gt.scene; b.position.set(cx, 0, cz); b.rotation.y = ry; b.scale.setScalar(sc);
+  glbFromB64('barbershop-lebar20-kosongan'), glbFromB64('warung'), glbFromB64('rumah'),
+  glbInterior('01-kursi-cukur'), glbInterior('02-cermin-meja-rias'), glbInterior('03-rak-produk'),
+  glbInterior('04-counter-kasir'), glbInterior('05-bangku-tunggu'), glbInterior('06-lampu-gantung'),
+  glbInterior('07-wastafel-cuci-rambut'), glbInterior('08-tiang-barber-pole'),
+]).then(([shopGltf, warungGltf, rumahGltf, kursiG, cerminG, rakG, counterG, bangkuG, lampuG, wastafelG, poleG]) => {
+  // MAP: warung kopi kiri, rumah kanan - berjarak jauh dari dua ruko lebar 20
+  [[warungGltf, -28.5, -3.6], [rumahGltf, 28.5, -3.8]].forEach(([gt, cx, cz]) => {
+    const b = gt.scene; b.position.set(cx, 0, cz); b.scale.setScalar(1.24);
     b.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
       const mn = (o.material && o.material.name) || '';
       if (mn === 'kaca') { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; o.castShadow = false; } });
     g.add(b);
   });
-  [[tonoGltf, -6.1], [bayuGltf, 6.1]].forEach(([gt, cx]) => {
-    const b = gt.scene; b.position.set(cx, 0, -3.4); b.scale.set(1.42, 1.24, 1.34); // v5 DIPERBESAR SUNGGUHAN: 9.66 lebar x 8.31 dalam x 9.30 tinggi (v4 7.82x6.82x7.50)
+  // DUA RUKO LEBAR 20 x dalam 10 x tinggi 9.6 (Sculta), pusat +-11, gang tengah 2
+  [[-11, true], [11, false]].forEach(([cx, isTono]) => {
+    const b = shopGltf.scene.clone(true); b.position.set(cx, 0, -4.2);
     b.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true;
       const mn = (o.material && o.material.name) || '';
-      if (mn === 'kaca') { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.22; o.castShadow = false; }
-      if (mn === 'cermin') { o.material = o.material.clone(); o.material.roughness = 0.08; }
-      if (o.name === 'semak_tanaman') o.visible = false;
+      o.material = o.material.clone();
+      if (mn === 'kaca') { o.material.transparent = true; o.material.opacity = 0.22; o.castShadow = false; }
+      if (isTono && (mn === 'aksen' || mn === 'papan' || mn === 'awning_a')) o.material.color.set(0x7a3b26);
+      if (isTono && mn === 'atap') o.material.color.set(0x6e3520);
     });
     g.add(b);
   });
+  // ===== INTERIOR 8 ITEM Sculta di dalam dua ruko lebar 20 =====
+  const place = (gt, x, y, z, sc = 1, ry = 0) => {
+    const o = gt.scene.clone(true); o.position.set(x, y, z); o.scale.setScalar(sc); o.rotation.y = ry;
+    o.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
+      const mn = (m.material && m.material.name) || '';
+      if (mn === 'kaca') { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.25; m.castShadow = false; } });
+    g.add(o); return o;
+  };
+  // Bayu (kanan): stasiun tambahan + semua item
+  place(kursiG, 9.8, 0.18, -3.6, 0.72); place(kursiG, 14.6, 0.18, -3.6, 0.72);
+  place(cerminG, 9.8, 0.18, -8.35, 0.82); place(cerminG, 14.6, 0.18, -8.35, 0.82);
+  place(rakG, 18.3, 0.18, -7.6, 0.88);
+  place(counterG, 16.2, 0.18, -1.2, 0.88, -0.25);
+  place(bangkuG, 18.2, 0.18, -0.6, 0.85, Math.PI / 2);
+  [5.5, 11, 16.5].forEach(x => place(lampuG, x, 5.35, -4.2, 0.9));
+  place(wastafelG, 18.4, 0.18, -5.2, 0.8);
+  place(poleG, 20.3, 0.18, 2.3, 0.92);
+  // Pak Tono (kiri): skala sama besar, interior sepadan
+  place(kursiG, -9.8, 0.18, -3.6, 0.72); place(kursiG, -14.6, 0.18, -3.6, 0.72);
+  place(cerminG, -9.8, 0.18, -8.35, 0.82); place(cerminG, -14.6, 0.18, -8.35, 0.82);
+  place(rakG, -18.3, 0.18, -7.6, 0.88);
+  place(counterG, -16.2, 0.18, -1.2, 0.88, 0.25);
+  place(bangkuG, -18.2, 0.18, -0.6, 0.85, Math.PI / 2);
+  [-5.5, -11, -16.5].forEach(x => place(lampuG, x, 5.35, -4.2, 0.9));
+  place(wastafelG, -18.4, 0.18, -5.2, 0.8);
+  place(poleG, -20.3, 0.18, 2.3, 0.92);
 });
 // teks papan nama di atas panel papan Sculta (teks dunia cerita, bukan narasi)
-[-6.1, 6.1].forEach(cx => {
-  const pl = new THREE.PointLight(0xfff1d6, 55, 17, 1.7); pl.position.set(cx, 6.4, -2.6); g.add(pl);
-  const pl2 = new THREE.PointLight(0xffffff, 26, 13, 1.7); pl2.position.set(cx, 4.1, 1.4); g.add(pl2);
+[-11, 11].forEach(cx => {
+  [-5.5, 0, 5.5].forEach(dx => {
+    const pl = new THREE.PointLight(0xffdfae, 26, 17, 1.7); pl.position.set(cx + dx, 6.2, -4.2); g.add(pl);
+  });
+  const pl2 = new THREE.PointLight(0xffe2b8, 18, 14, 1.7); pl2.position.set(cx, 4.1, 1.6); g.add(pl2);
 });
-[-6.1, 6.1].forEach(cx => {
-  const shine = box(0.6, 2.7, 0.02, 0xffffff, cx - 1.35, 3.8, -7.15, 0.1);
+[-11, 11].forEach(cx => {
+  const shine = box(0.6, 2.7, 0.02, 0xffffff, cx - 7.2, 2.9, 0.72, 0.1);
   shine.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
   shine.rotation.z = 0.3; shine.castShadow = false; g.add(shine);
 });
-const signTono = textBoard(7.9, 1.55, [{ text: 'BARBER PAK TONO', size: 150, color: '#fff8ea' }], { bg: '#7a3b26' });
-signTono.position.set(-6.1, 7.29, 1.38); g.add(signTono);
-const signBayu = textBoard(7.9, 1.55, [{ text: 'BARBER BAYU', size: 165, color: '#ffffff' }], { bg: '#14705f' });
-signBayu.position.set(6.1, 7.29, 1.38); g.add(signBayu);
+const signTono = textBoard(12.6, 1.55, [{ text: 'BARBER PAK TONO', size: 150, color: '#fff8ea' }], { bg: '#7a3b26' });
+signTono.position.set(-11, 7.62, 1.32); g.add(signTono);
+const signBayu = textBoard(12.6, 1.55, [{ text: 'BARBER BAYU', size: 165, color: '#ffffff' }], { bg: '#14705f' });
+signBayu.position.set(11, 7.62, 1.32); g.add(signBayu);
 // papan harga Tono (di dunia cerita)
 const tonoPrice = textBoard(2.1, 1.3, [
   { text: 'CUKUR', size: 150, color: '#7a3b26' },
   { text: 'Rp20.000', size: 190, color: '#c62828' },
 ], { bg: '#fff8ea', border: '#c62828' });
-tonoPrice.position.set(-9.3, 2.0, 2.6); tonoPrice.rotation.y = 0.35; g.add(tonoPrice);
-g.add(cyl(0.06, 0.07, 1.5, 0x6d4c41, -9.3, 0.9, 2.56, 10));
+tonoPrice.position.set(-14.8, 2.0, 2.6); tonoPrice.rotation.y = 0.35; g.add(tonoPrice);
+g.add(cyl(0.06, 0.07, 1.5, 0x6d4c41, -14.8, 0.9, 2.56, 10));
 // papan CUKUR GRATIS Bayu (dibuka saat adegan buka toko)
 const gratisBoard = new THREE.Group(); gratisBoard.position.set(2.6, 0.18, 1.6); gratisBoard.rotation.y = -0.22; g.add(gratisBoard);
 const gratisSign = textBoard(2.6, 1.55, [
@@ -276,7 +532,7 @@ const gratisCover = box(2.8, 1.75, 0.05, 0x78909c, 0, 2.15, 0.06, 0.85); gratisB
 
 // ===== MAP LINGKUNGAN (dibangun dulu, adegan di dalamnya) =====
 const signWarung = textBoard(5.5, 1.18, [{ text: 'WARUNG KOPI', size: 170, color: '#fff3d6' }], { bg: '#73381f' });
-signWarung.position.set(-19.4, 5.75, -0.2); g.add(signWarung);
+signWarung.position.set(-28.5, 5.75, -0.2); g.add(signWarung);
 function rumahBelakang(x, z, wall, roofC, sc = 1, ry = 0) {
   const h = new THREE.Group(); h.position.set(x, 0, z); h.scale.setScalar(sc); h.rotation.y = ry;
   h.add(box(6.2, 4.4, 5.0, wall, 0, 2.2, 0, 0.92));
@@ -287,11 +543,11 @@ function rumahBelakang(x, z, wall, roofC, sc = 1, ry = 0) {
   [-0.2, 1.6].forEach(wx => { h.add(box(1.25, 1.45, 0.1, 0xbfe3f5, wx, 2.7, 2.53, 0.3)); h.add(box(1.4, 0.14, 0.14, 0xf5f0e2, wx, 3.48, 2.55, 0.8)); });
   g.add(h); return h;
 }
-rumahBelakang(-20, -15, 0xf2e3c2, 0xa03c28, 1.32, 0.12);
-rumahBelakang(-7.5, -17, 0xd8ecf7, 0x7a4a3a, 1.44, -0.05);
-rumahBelakang(7.5, -17.5, 0xf7dcc8, 0x8a5a33, 1.38, 0.06);
-rumahBelakang(20.5, -15, 0xe4f0d8, 0x5e7a4a, 1.32, -0.12);
-rumahBelakang(0, -21, 0xfff2d8, 0x9c4a2e, 1.6, 0);
+rumahBelakang(-29, -15, 0xf2e3c2, 0xa03c28, 1.32, 0.12);
+rumahBelakang(-12, -18, 0xd8ecf7, 0x7a4a3a, 1.44, -0.05);
+rumahBelakang(12, -18.5, 0xf7dcc8, 0x8a5a33, 1.38, 0.06);
+rumahBelakang(29.5, -15, 0xe4f0d8, 0x5e7a4a, 1.32, -0.12);
+rumahBelakang(0, -23, 0xfff2d8, 0x9c4a2e, 1.6, 0);
 function lampuJalan(x, z) {
   const l = new THREE.Group(); l.position.set(x, 0, z);
   l.add(cyl(0.07, 0.1, 4.6, 0x455a64, 0, 2.3, 0, 12));
@@ -300,14 +556,14 @@ function lampuJalan(x, z) {
   const bulb = sph(0.17, 0xfff3c4, 0, 4.52, 0.95); bulb.material = new THREE.MeshBasicMaterial({ color: 0xfff6cf }); bulb.castShadow = false; l.add(bulb);
   g.add(l); return l;
 }
-[-15.5, -8.6, 8.6, 15.5].forEach(x => lampuJalan(x, 6.9));
+[-24, -13, 13, 24].forEach(x => lampuJalan(x, 6.9));
 lampuJalan(0, -7.0);
 // pagar rumah kanan + warung kiri
 function pagar(x0, x1, z, c) {
   for (let x = x0; x <= x1; x += 0.55) { const p = box(0.11, 1.05, 0.06, c, x, 0.55, z, 0.85); g.add(p); }
   [0.42, 0.85].forEach(y => g.add(box(x1 - x0 + 0.3, 0.09, 0.05, c, (x0 + x1) / 2, y, z - 0.05, 0.85)));
 }
-pagar(12.4, 18.6, 3.4, 0xf0e6d2); pagar(-18.6, -12.6, 3.4, 0xd8c8a8);
+pagar(24.5, 31.5, 3.4, 0xf0e6d2); pagar(-31.5, -24.5, 3.4, 0xd8c8a8);
 // bangku + jalan batu di gang antara dua barbershop
 {
   const bench = new THREE.Group(); bench.position.set(0, 0.18, -2.6); g.add(bench);
@@ -317,15 +573,15 @@ pagar(12.4, 18.6, 3.4, 0xf0e6d2); pagar(-18.6, -12.6, 3.4, 0xd8c8a8);
   for (let i = 0; i < 5; i++) { const st = cyl(0.42, 0.48, 0.07, 0xb8a888, (i % 2 ? 0.28 : -0.28), 0.2, 1.8 - i * 1.05, 14); st.castShadow = false; g.add(st); }
 }
 // semak bunga sepanjang trotoar
-for (let i = 0; i < 22; i++) {
-  const x = -17 + i * 1.62 + (i % 3) * 0.3; if (Math.abs(x) < 1.6) continue;
+for (let i = 0; i < 34; i++) {
+  const x = -27 + i * 1.62 + (i % 3) * 0.3; if (Math.abs(x) < 1.6) continue;
   const bush = sph(0.24, i % 2 ? 0x4c9440 : 0x5cab4a, x, 0.36, 7.45, 1.35, 0.62, 0.8); bush.rotation.y = i * 0.7; g.add(bush);
   const bush2 = sph(0.17, 0x3e8a34, x + 0.18, 0.5, 7.42, 0.6, 1.1, 0.5); bush2.rotation.z = 0.5; g.add(bush2);
   const fl = sph(0.06, [0xe86a92, 0xffd94d, 0xff8a5c][i % 3], x + 0.14, 0.5, 7.58); fl.castShadow = false; g.add(fl);
 }
 // motor parkir di depan warung
 {
-  const motor = new THREE.Group(); motor.position.set(-9.7, 0.18, 5.6); motor.rotation.y = 0.5; g.add(motor);
+  const motor = new THREE.Group(); motor.position.set(-22.5, 0.18, 5.6); motor.rotation.y = 0.5; g.add(motor);
   [-0.62, 0.62].forEach(x => { const w = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.09, 10, 24), M(0x263238, 0.9)); w.position.set(x, 0.36, 0); w.castShadow = true; motor.add(w); });
   const bodyM = sph(0.42, 0xc62828, 0, 0.72, 0, 1.7, 0.62, 0.55); motor.add(bodyM);
   motor.add(sph(0.3, 0x37474f, -0.25, 0.95, 0, 1.5, 0.42, 0.7));
@@ -345,8 +601,7 @@ function tanamanDaun(x, z, s = 1) {
   t.add(sph(0.3, 0x4c9a3e, 0, 1.05, 0, 0.55, 1.3, 0.55));
   return t;
 }
-[-8.9, -1.15, 1.15, 8.9].forEach(x => tanamanDaun(x, 1.05, 1.05));
-barberPole(-9.7, 1.4).scale.setScalar(1.3); barberPole(9.7, 1.4).scale.setScalar(1.3);
+[-19.5, -2.2, 2.2, 19.5].forEach(x => tanamanDaun(x, 1.05, 1.05));
 barberChair(-5.63, -3.6, 0x8e3b2f).scale.setScalar(1.12);
 barberChair(4.37, -3.6, 0x14705f).scale.setScalar(1.12);
 barberChair(7.6, -1.72, 0x14705f).scale.setScalar(1.12); // kursi cuci: pelanggan DUDUK di sini, wastafel di belakang kepalanya
@@ -802,7 +1057,7 @@ const custVisible = [
 
 // ---------- kamera per adegan (cut antar kalimat, dolly/pan hidup di dalam) ----------
 const SHOTS = [
-  [0, 3, [0, 5.2, 34], [0.8, 5.0, 32], [0, 3.4, -2], [0, 3.3, -2]],
+  [0, 3, [0, 6.4, 52], [0.8, 6.0, 49], [0, 3.8, -2], [0, 3.7, -2]],
   [3, 7.5, [0.6, 3.0, 7.5], [-0.2, 2.9, 6.8], [-5.4, 1.7, -3.5], [-5.5, 1.65, -3.55]],
   [7.5, 12, [0.2, 3.0, 9.5], [1.0, 2.9, 8.6], [5.4, 2.0, 0.6], [5.5, 1.95, 0.8]],
   [12, 13.5, [-5.8, 2.6, 6.4], [-5.2, 2.55, 5.6], [-2.0, 1.95, 1.5], [-2.0, 1.9, 1.5]],
@@ -816,9 +1071,9 @@ const SHOTS = [
   [42, 48, [10.6, 3.2, 4.6], [10.0, 3.1, 4.0], [5.9, 1.9, -3.7], [5.95, 1.85, -3.75]],
   [48, 53, [10.8, 3.0, 4.8], [10.4, 2.9, 4.3], [7.0, 1.5, -1.9], [7.05, 1.45, -1.95]],
   [53, 57, [-1.4, 2.9, 8.6], [-2.0, 2.8, 7.9], [-4.6, 1.85, -1.2], [-4.7, 1.8, -1.0]],
-  [57, 62, [-1.2, 5.0, 32], [-0.2, 4.8, 30], [0.4, 3.3, -1.2], [0.6, 3.25, -1.2]],
+  [57, 62, [-1.2, 6.2, 50], [-0.2, 5.8, 47], [0.4, 3.7, -1.2], [0.6, 3.65, -1.2]],
   [62, 65, [8.0, 2.7, 8.8], [8.0, 2.65, 8.0], [8.0, 1.9, 1.5], [8.0, 1.85, 1.6]],
-  [65, 68.01, [0, 5.2, 34], [-0.7, 5.0, 32], [0, 3.4, -2], [0, 3.35, -2]],
+  [65, 68.01, [0, 6.4, 52], [-0.7, 6.0, 49], [0, 3.8, -2], [0, 3.75, -2]],
 ];
 function cameraAt(t) {
   let sh = SHOTS[SHOTS.length - 1];
@@ -844,7 +1099,7 @@ window.renderFrame = function (t) {
     bayu.root.visible = tono.root.visible = false;
     cust.forEach(a => { a.root.visible = false; a.blob.visible = false; });
     [capeTono, capeBayu, capeWash, foam, foamHead, notebook, jarHand, jarHand2, money1, money2, moneyTono, broom, clipperBayu, clipperTono].forEach(o => o.visible = false);
-    camera.position.set(0, 3.4, 39); camera.lookAt(0, 4.6, -2);
+    camera.position.set(0, 4.2, 54); camera.lookAt(0, 4.8, -2);
     renderer.render(scene, camera); return;
   }
   t = clamp(t, 0, TOTAL - 0.001);
@@ -967,17 +1222,4 @@ window.renderFrameData = function (t) {
   window.renderFrame(t);
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 };
-const floraReady = Promise.all([glbFromB64Tools('flora-mangga'), glbFromB64Tools('flora-beringin')]).then(([mangga, beringin]) => {
-  [[mangga, 0, -2.2, 0.62], [beringin, -13.2, -0.6, 0.55], [mangga, 13.2, -0.6, 0.55]].forEach(([gt, x, z, sc], i) => {
-    const tr = i === 2 ? gt.scene.clone(true) : gt.scene;
-    tr.position.set(x, 0.18, z); tr.scale.setScalar(sc); tr.rotation.y = i * 1.7;
-    tr.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    g.add(tr);
-  });
-}).catch(e => console.error('flora', e));
-function glbFromB64Tools(name) {
-  const bin = atob(TOOLS_B64[name]); const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return gltfLoader.parseAsync(bytes.buffer, '');
-}
-Promise.all([buildingsReady, floraReady]).then(() => { window.ready = true; });
+buildingsReady.then(() => { window.ready = true; });

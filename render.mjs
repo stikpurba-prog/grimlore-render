@@ -1,24 +1,28 @@
-// Render MODEL PENCAHAYAAN via GitHub Actions (aturan 49: semua render di GitHub).
-// Workflow terkunci memanggil render.mjs per chunk frame; tiap frame = still
-// bangunan yang sama, digabung workflow jadi hasil-render.mp4, parent ambil 1 frame PNG.
+// Render VIDEO tukang cukur v6 via GitHub Actions (aturan 42+49).
+// Workflow terkunci 1012 frame/20fps: chunk 0..1012 dipetakan ke 2040 frame
+// (68 dtk x 30fps) full 540x960; parent mux setpts=PTS/1.5 -r 30.
 import puppeteer from 'puppeteer-core';
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-const here=path.dirname(fileURLToPath(import.meta.url));
-const OUT=process.argv[4]||'frames';
-const rawStart=parseInt(process.argv[5]||'0'), rawEnd=parseInt(process.argv[6]||'1012');
-const START=Math.round(rawStart*2040/1012), END=Math.round(rawEnd*2040/1012);
-fs.mkdirSync(OUT,{recursive:true});
-const browser=await puppeteer.launch({executablePath:process.env.CHROME_BIN,headless:true,
-args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=1080,1080','--hide-scrollbars','--force-device-scale-factor=1','--allow-file-access-from-files']});
-const page=await browser.newPage();
-await page.setViewport({width:1080,height:1080,deviceScaleFactor:1});
-page.on('pageerror',e=>console.log('[pageerror]',e.message));
-await page.goto('file://'+path.join(here,'pencahayaan.html'),{waitUntil:'load',timeout:120000});
-await page.waitForFunction('window.ready===true',{timeout:120000});
-await new Promise(r=>setTimeout(r,800));
-await page.evaluate(()=>window.renderFrame());
-const first=path.join(OUT,`f${String(START).padStart(5,'0')}.jpg`);
-await page.screenshot({path:first,type:'jpeg',quality:95});
-for(let f=START+1;f<END;f++) fs.copyFileSync(first,path.join(OUT,`f${String(f).padStart(5,'0')}.jpg`));
+const here = path.dirname(fileURLToPath(import.meta.url));
+const OUT = process.argv[4] || 'frames';
+const rawStart = parseInt(process.argv[5] || '0'), rawEnd = parseInt(process.argv[6] || '1012');
+const START = Math.round(rawStart * 2040 / 1012), END = Math.round(rawEnd * 2040 / 1012);
+fs.mkdirSync(OUT, { recursive: true });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, headless: true,
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader', '--window-size=540,960', '--hide-scrollbars',
+    '--force-device-scale-factor=1', '--allow-file-access-from-files'] });
+const page = await browser.newPage();
+await page.setViewport({ width: 540, height: 960, deviceScaleFactor: 1 });
+page.on('pageerror', e => console.log('[pageerror]', e.message));
+page.on('console', m => { if (m.type() === 'error') console.log('[console]', m.text()); });
+await page.goto('file://' + path.join(here, 'scene-v4.html'), { waitUntil: 'load', timeout: 120000 });
+await page.waitForFunction('window.ready===true', { timeout: 120000 });
+console.log('AUDIT', JSON.stringify(await page.evaluate(() => window.__audit())));
+for (let f = START; f < END; f++) {
+  await page.evaluate((t) => window.renderFrame(t), f / 30);
+  await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
+  if (f % 240 === 0) console.log('frame', f);
+}
 await browser.close();
-console.log('DONE pencahayaan',END-START,'frames');
+console.log('DONE video v6', END - START, 'frames');
