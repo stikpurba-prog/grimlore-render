@@ -1,1 +1,1 @@
-export const ITEM='05-malam-lampu-jalan';
+export const ITEM='06-mendung-hujan';
