@@ -1,1 +1,1 @@
-export const ITEM='06-lampu-gantung';
+export const ITEM='07-wastafel-cuci-rambut';
