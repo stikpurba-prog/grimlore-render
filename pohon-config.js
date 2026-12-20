@@ -1,1 +1,1 @@
-export const ITEM='02-mangga';
+export const ITEM='03-kelapa';
