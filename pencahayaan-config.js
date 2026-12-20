@@ -1,1 +1,1 @@
-export const ITEM='07-interior-hangat';
+export const ITEM='08-fajar-biru';
