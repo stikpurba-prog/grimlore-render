@@ -1,1 +1,1 @@
-export const ITEM='04-counter-kasir';
+export const ITEM='05-bangku-tunggu';
