@@ -463,7 +463,7 @@ const buildingsReady = Promise.all([
       o.castShadow = true; o.receiveShadow = true;
       const mn = (o.material && o.material.name) || '';
       o.material = o.material.clone();
-      if (mn === 'kaca') { o.material.transparent = true; o.material.opacity = 0.22; o.castShadow = false; }
+      if (mn === 'kaca') { o.visible = false; } // v7: kaca Sculta diganti fasad pintu+kaca kode (aturan 52)
       if (isTono && (mn === 'aksen' || mn === 'papan' || mn === 'awning_a')) o.material.color.set(0x7a3b26);
       if (isTono && mn === 'atap') o.material.color.set(0x6e3520);
     });
@@ -496,17 +496,52 @@ const buildingsReady = Promise.all([
   place(wastafelG, -18.4, 0.18, -5.2, 0.8);
   place(poleG, -20.3, 0.18, 2.3, 0.92);
 });
+
+// ===== FASAD v7 (aturan 52): pintu di sebelah kaca, jalur lewat pintu =====
+// Bayu: kaca samping x1.85-3.4, LUBANG PINTU x3.4-6.2 (jalur x4.9), kaca tengah
+// x6.6-15.4, kaca kanan x16.25-20.15. Tono cermin: pintu x-6.2..-3.4 (jalur -4.9).
+// Bidang fasad z=0.68. Kaca = penghalang padat; semua jalur masuk/keluar lewat pintu.
+function facadeV7(dir) { // dir=+1 Bayu, -1 Tono
+  const grp = new THREE.Group(); const X = v => dir * v;
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfe3f5, transparent: true, opacity: 0.22, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide });
+  const frameC = dir > 0 ? 0x6d4c41 : 0x5d4037;
+  const panel = (x0, x1) => { // panel kaca + kusen atas/bawah/samping
+    const w = Math.abs(x1 - x0), cx = X((x0 + x1) / 2);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(w, 4.6, 0.1), glassMat);
+    gl.position.set(cx, 2.9, 0.68); gl.castShadow = false; gl.receiveShadow = true; grp.add(gl);
+    grp.add(box(w + 0.2, 0.22, 0.18, frameC, cx, 5.28, 0.66, 0.7));
+    grp.add(box(w + 0.2, 0.6, 0.22, frameC, cx, 0.3, 0.68, 0.7));
+    [x0, x1].forEach(xe => grp.add(box(0.16, 4.7, 0.16, frameC, X(xe), 2.9, 0.68, 0.7)));
+    // garis kilau kaca
+    const sh = box(0.5, 2.6, 0.02, 0xffffff, cx - dir * w * 0.28, 2.9, 0.75, 0.1);
+    sh.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32 });
+    sh.rotation.z = dir * 0.3; sh.castShadow = false; grp.add(sh);
+  };
+  panel(1.85, 3.4);      // kaca samping di sebelah pintu
+  panel(6.6, 15.4);      // kaca etalase tengah
+  panel(16.25, 20.15);   // kaca etalase jauh
+  // kusen pintu x3.4..6.2, tinggi lubang 0..5.2
+  [3.4, 6.2].forEach(xe => grp.add(box(0.22, 5.3, 0.3, frameC, X(xe), 2.65, 0.68, 0.65)));
+  grp.add(box(3.0, 0.3, 0.3, frameC, X(4.8), 5.3, 0.68, 0.65));
+  grp.add(box(2.9, 0.14, 0.7, 0x9a8d72, X(4.8), 0.24, 0.68, 0.9)); // ambang pintu
+  // daun pintu kaca TERBUKA ke dalam, engsel di x6.2, tidak menutup jalur x4.9
+  const hinge = new THREE.Group(); hinge.position.set(X(6.2), 0, 0.68); hinge.rotation.y = dir * -1.85; grp.add(hinge);
+  const leaf = new THREE.Group(); leaf.position.x = dir * -1.35; hinge.add(leaf);
+  const leafGlass = new THREE.Mesh(new THREE.BoxGeometry(2.55, 4.35, 0.08), glassMat.clone());
+  leafGlass.material.opacity = 0.3; leafGlass.position.y = 2.62; leafGlass.castShadow = false; leaf.add(leafGlass);
+  leaf.add(box(2.7, 0.18, 0.14, frameC, 0, 4.85, 0, 0.65));
+  leaf.add(box(2.7, 0.5, 0.14, frameC, 0, 0.42, 0, 0.65));
+  [-1.3, 1.3].forEach(xe => leaf.add(box(0.16, 4.6, 0.14, frameC, xe, 2.62, 0, 0.65)));
+  const handle = cyl(0.045, 0.045, 1.1, 0xc0c8cc, dir * -1.05, 2.5, 0.22, 10); leaf.add(handle);
+  g.add(grp);
+}
+facadeV7(1); facadeV7(-1);
 // teks papan nama di atas panel papan Sculta (teks dunia cerita, bukan narasi)
 [-11, 11].forEach(cx => {
   [-5.5, 0, 5.5].forEach(dx => {
     const pl = new THREE.PointLight(0xffdfae, 26, 17, 1.7); pl.position.set(cx + dx, 6.2, -4.2); g.add(pl);
   });
   const pl2 = new THREE.PointLight(0xffe2b8, 18, 14, 1.7); pl2.position.set(cx, 4.1, 1.6); g.add(pl2);
-});
-[-11, 11].forEach(cx => {
-  const shine = box(0.6, 2.7, 0.02, 0xffffff, cx - 7.2, 2.9, 0.72, 0.1);
-  shine.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
-  shine.rotation.z = 0.3; shine.castShadow = false; g.add(shine);
 });
 const signTono = textBoard(12.6, 1.55, [{ text: 'BARBER PAK TONO', size: 150, color: '#fff8ea' }], { bg: '#7a3b26' });
 signTono.position.set(-11, 7.62, 1.32); g.add(signTono);
@@ -916,57 +951,57 @@ for (let i = 0; i < 20; i++) { const a = rnd() * Math.PI * 2, rr = rnd() * 0.3; 
 // 26-30.5 mengintip, pelanggan pergi tanpa bayar · 30.5-34 Tono bertanya
 // 34-42 buku catatan Loss Leader · 42-48 pomade 12 pembeli · 48-53 untung+cuci
 // 53-57 Tono andalkan Rp20.000 · 57-62 sebulan, pelanggan pindah · 62-68 penutup
-const bayuPath = pathFn([[0, 5.55, -3.45], [6.2, 5.55, -3.45], [11, 4.65, 1.95], [11.4, 4.65, 1.95],
-  [16, 5.55, -3.45], [28.5, 5.55, -3.45], [31, 5.0, -0.5], [34.5, 2.0, 1.9], [39.5, 2.0, 1.9],
-  [44.8, 5.0, -3.3], [48, 5.0, -3.3], [49.8, 6.55, -1.35], [53.2, 6.55, -1.35],
-  [54.6, 5.55, -3.45], [59.5, 5.55, -3.45], [64, 8.0, 1.6], [68, 8.0, 1.6]]);
+const bayuPath = pathFn([[0, 5.55, -3.45], [6.2, 5.55, -3.45], [8.5, 4.9, -0.8], [10.75, 4.9, 1.9], [11, 4.65, 1.95], [11.4, 4.65, 1.95],
+  [11.6, 4.9, 1.9], [13.8, 4.9, -0.8], [16, 5.55, -3.45], [28.5, 5.55, -3.45], [30.45, 4.9, -0.8], [32.4, 4.9, 1.9], [34.5, 2.0, 1.9], [39.5, 2.0, 1.9],
+  [41.4, 4.9, 1.9], [43.2, 4.9, -0.8], [44.8, 5.0, -3.3], [48, 5.0, -3.3], [49.8, 6.55, -1.35], [53.2, 6.55, -1.35],
+  [54.6, 5.55, -3.45], [59.5, 5.55, -3.45], [61.5, 4.9, -0.8], [63.45, 4.9, 1.9], [64, 5.6, 2.1], [68, 5.6, 2.1]]);
 const bayuMotion = actorMotion(bayuPath, [[0, -1.45], [6.2, -1.45], [11, 0.3], [11.4, 0.55],
   [16, -1.45], [29, -1.45], [31, -0.2], [34.5, -0.55], [37, -0.35], [38.5, 0.55], [40, -0.3], [42, -0.3],
   [44.8, 0.9], [47.6, 0.9], [49.2, 1.35], [53.2, 1.35], [54.6, -1.45], [59.5, -1.45], [64, -0.15], [68, -0.1]]);
-const tonoPath = pathFn([[0, -4.45, -3.45], [6.6, -4.45, -3.45], [11.5, -2.0, 1.5], [17, -2.0, 1.5],
-  [21.5, -4.45, -3.45], [25.5, -4.45, -3.45], [28.5, -3.4, -0.2], [30.2, -3.4, -0.2],
-  [34, 0.4, 1.9], [42, 0.4, 1.9], [45, -2.0, 1.5], [49, -2.0, 1.5],
+const tonoPath = pathFn([[0, -4.45, -3.45], [6.6, -4.45, -3.45], [8.36, -4.9, -0.8], [10.12, -4.9, 1.9], [11.5, -2.8, 1.6], [17, -2.8, 1.6],
+  [18.3, -4.9, 1.9], [19.9, -4.9, -0.8], [21.5, -4.45, -3.45], [25.5, -4.45, -3.45], [28.5, -3.4, -0.2], [29.48, -4.9, -0.8], [31.13, -4.9, 1.9],
+  [34, -0.2, 1.9], [42, -0.2, 1.9], [45, -2.8, 1.6], [49, -2.8, 1.6], [50.5, -4.9, 1.9], [52.45, -4.9, -0.8],
   [53.5, -4.9, -2.2], [55.4, -4.9, -2.2], [57, -4.6, -0.6], [58.7, -4.6, -0.6],
-  [61.5, -3.2, 1.6], [68, -3.2, 1.6]]);
+  [60.4, -4.9, 1.9], [61.5, -3.2, 1.6], [68, -3.2, 1.6]]);
 const tonoMotion = actorMotion(tonoPath, [[0, -1.45], [6.6, -1.45], [11.5, 1.1], [17, 1.0],
   [21.5, -1.45], [25.5, -1.45], [28.5, 1.35], [30.2, 1.2], [34, 0.85], [42, 0.85],
   [45, 1.3], [50, 1.25], [53.5, 0.25], [55.6, 0.25], [56.8, 0.15], [58.5, 0.3], [61, 0.65], [68, 0.55]]);
 const custMotion = [
   // 0 Raka: duduk Tono, bayar, pergi; sebulan kemudian pindah antre Bayu (baris belakang)
-  actorMotion(pathFn([[0, -5.63, -3.6], [6.4, -5.63, -3.6], [8.2, -5.6, -2.1], [12.7, -8.6, 1.2],
-    [52.5, -8.6, 1.2], [63.5, 2.7, 5.3], [68, 2.7, 5.3]]),
+  actorMotion(pathFn([[0, -5.63, -3.6], [6.4, -5.63, -3.6], [8.2, -5.6, -2.1], [9.3, -4.9, -0.8], [11.35, -4.9, 1.9], [12.7, -5.8, 3.4],
+    [52.5, -5.8, 3.4], [63.5, 2.7, 5.3], [68, 2.7, 5.3]]),
     [[0, 0], [6.6, 0], [7.6, -0.6], [11.5, -1.2], [63, 2.9], [68, 2.9]]),
   // 1 Joko: duduk Bayu, pergi tanpa bayar, antre lagi penutup
-  actorMotion(pathFn([[0, 4.37, -3.6], [20.5, 4.37, -3.6], [22.2, 3.6, -1.8], [25.5, 3.6, -1.8], [29.7, 8.2, 0.4], [56.5, 8.2, 0.4],
+  actorMotion(pathFn([[0, 4.37, -3.6], [20.5, 4.37, -3.6], [22.2, 3.6, -1.8], [25.5, 3.6, -1.8], [26.6, 4.9, -0.8], [28.4, 4.9, 1.9], [29.7, 6.8, 2.6], [56.5, 6.8, 2.6],
     [56.6, 8.8, 3.4], [57, 8.8, 3.4], [60, 6.9, 5.3], [68, 6.9, 5.3]]),
     [[0, 0], [20.5, 0], [24, 1.25], [60, 2.9], [68, 2.9]]),
   // 2 Udin: antre depan -> duduk Bayu -> pergi tanpa bayar
-  actorMotion(pathFn([[0, 10.2, 1.8], [17, 10.2, 1.8], [19.6, 6.9, 2.5], [19.6, 6.9, 2.5],
-    [25.2, 4.37, -3.6], [30, 4.37, -3.6], [34.2, 7.8, 0.2], [53.5, 7.8, 0.2],
+  actorMotion(pathFn([[0, 10.2, 1.8], [17, 10.2, 1.8], [19.6, 6.9, 2.5], [21.1, 4.9, 1.9], [23.1, 4.9, -0.8],
+    [25.2, 4.37, -3.6], [31.8, 4.37, -3.6], [33.65, 4.9, -0.8], [35.4, 4.9, 1.9], [36.2, 6.0, 2.5], [53.5, 6.0, 2.5],
     [53.6, 4.37, -3.6], [54, 4.37, -3.6], [68, 4.37, -3.6]]),
     [[0, -1.2], [20, 2.85], [20.6, 2.85], [25, 0], [29, 0], [32.5, 1.25], [54, 0], [68, 0]]),
   // 3 antre -> (cut) browsing dalam toko -> cuci rambut -> antre penutup
   actorMotion(pathFn([[0, 9.8, 6.9], [17.5, 9.8, 6.9], [20.5, 6.9, 5.3], [26, 6.9, 5.3],
     [29, 9.6, 5.6], [41.5, 9.6, 5.6], [41.6, 8.0, -4.6], [42, 8.0, -4.6], [44, 8.0, -4.6],
-    [47.5, 7.6, -1.72], [53, 7.6, -1.72], [58, 6.9, 3.9], [68, 6.9, 3.9]]),
+    [47.5, 7.6, -1.72], [54.2, 7.6, -1.72], [55.92, 4.9, -0.8], [57.55, 4.9, 1.9], [59.2, 6.4, 4.2], [68, 6.4, 4.2]]),
     [[0, -1.2], [20.5, 2.9], [26, 2.9], [29, 1.2], [42, -0.6], [47.5, 0], [53, 0], [57.5, 2.9], [68, 2.9]]),
   // 4 pembeli pomade 1: antre kolom kiri -> (cut) dalam toko -> counter -> keluar
   actorMotion(pathFn([[0, 8.8, 3.4], [19, 8.8, 3.4], [22, 5.5, 2.6], [26, 5.5, 2.6],
     [30, 8.6, 5.4], [41.5, 8.6, 5.4], [41.6, 6.6, -3.2], [42, 6.6, -3.2], [44.8, 6.2, -3.35],
-    [46.2, 6.2, -3.35], [47.8, 6.2, -1.4], [50.5, 8.6, 0.8], [68, 8.6, 0.8]]),
+    [46.2, 6.2, -3.35], [48.0, 4.9, -0.8], [49.65, 4.9, 1.9], [50.8, 6.6, 2.6], [68, 6.6, 2.6]]),
     [[0, -1.2], [21, 2.9], [26, 2.9], [30, 1.3], [42, -0.9], [44.8, -1.2], [46.2, -1.2], [49.2, 1.25]]),
   // 5 pembeli pomade 2
   actorMotion(pathFn([[0, 8.2, 5.2], [18.5, 8.2, 5.2], [21.5, 5.5, 3.95], [26, 5.5, 3.95],
     [30, 8.2, 7.0], [41.5, 8.2, 7.0], [41.6, 7.0, -1.6], [42, 7.0, -1.6], [47.4, 7.0, -1.6], [48.8, 6.2, -3.35],
-    [49.4, 6.2, -3.35], [50.8, 7.0, -3.35], [52.2, 8.2, -3.3], [54.9, 8.6, 0.2], [68, 8.6, 0.2]]),
+    [49.4, 6.2, -3.35], [51.3, 4.9, -0.8], [53.05, 4.9, 1.9], [54.2, 6.4, 2.8], [68, 6.4, 2.8]]),
     [[0, -1.2], [21.5, 2.9], [26, 2.9], [30, 1.3], [42, -0.9], [46.4, -1.2], [47.8, -1.2], [50.8, 1.25]]),
   // 6 antre -> pergi -> sebulan kemudian pindah dari sisi Tono ke antre Bayu
   actorMotion(pathFn([[0, 9.8, 4.4], [19, 9.8, 4.4], [22, 6.9, 3.9], [26, 6.9, 3.9],
-    [30, 10.4, 4.6], [53.5, 10.4, 4.6], [53.6, -6.8, 0.6], [53.8, -6.8, 0.6], [64.5, 6.9, 2.5], [68, 6.9, 2.5]]),
+    [30, 10.4, 4.6], [53.5, 10.4, 4.6], [53.6, -8.6, 1.9], [56, -8.6, 1.9], [65.5, 8.2, 3.4], [68, 8.2, 3.4]]),
     [[0, -1.2], [22, 2.9], [26, 2.9], [29.5, 1.3], [63.5, 2.9], [68, 2.9]]),
   // 7 duduk Tono tengah cerita -> pergi -> pindah antre Bayu
   actorMotion(pathFn([[0, -7.6, -0.6], [17.5, -7.6, -0.6], [21, -5.63, -3.6], [26, -5.63, -3.6],
-    [30.5, -8.6, 0.8], [53.5, -8.6, 0.8], [53.6, -7.2, 3.2], [53.8, -7.2, 3.2], [63.5, 4.1, 5.3], [68, 4.1, 5.3]]),
+    [27.7, -4.9, -0.8], [29.3, -4.9, 1.9], [30.6, -7.0, 2.6], [53.5, -7.0, 2.6], [53.6, -7.2, 2.6], [53.8, -7.2, 2.6], [58, 0, 2.6], [63.5, 4.1, 5.3], [68, 4.1, 5.3]]),
     [[0, 1.2], [21, 0], [26, 0], [29.5, -1.25], [63, 2.9], [68, 2.9]]),
   // 8,9 tidak tampil (stok antre cadangan)
   actorMotion(pathFn([[0, 12, 6], [68, 12, 6]]), [[0, -1.2]]),
@@ -1045,7 +1080,7 @@ function custPose(i, t) {
 const custVisible = [
   t => t < 13 || t >= 52.5,
   t => t < 30.1 || t >= 57,
-  t => (t >= 17 && t < 34.5) || t >= 54,
+  t => (t >= 17 && t < 36.4) || t >= 54,
   t => (t >= 17.5 && t < 29.5) || t >= 42,
   t => (t >= 18 && t < 33.5) || (t >= 42 && t < 51),
   t => (t >= 18.5 && t < 33.5) || (t >= 42 && t < 55),
@@ -1072,7 +1107,7 @@ const SHOTS = [
   [48, 53, [10.8, 3.0, 4.8], [10.4, 2.9, 4.3], [7.0, 1.5, -1.9], [7.05, 1.45, -1.95]],
   [53, 57, [-1.4, 2.9, 8.6], [-2.0, 2.8, 7.9], [-4.6, 1.85, -1.2], [-4.7, 1.8, -1.0]],
   [57, 62, [-1.2, 6.2, 50], [-0.2, 5.8, 47], [0.4, 3.7, -1.2], [0.6, 3.65, -1.2]],
-  [62, 65, [8.0, 2.7, 8.8], [8.0, 2.65, 8.0], [8.0, 1.9, 1.5], [8.0, 1.85, 1.6]],
+  [62, 65, [6.4, 2.7, 8.8], [6.2, 2.65, 8.0], [5.6, 1.9, 1.9], [5.6, 1.85, 2.0]],
   [65, 68.01, [0, 6.4, 52], [-0.7, 6.0, 49], [0, 3.8, -2], [0, 3.75, -2]],
 ];
 function cameraAt(t) {
@@ -1216,7 +1251,23 @@ window.__audit = function () {
   const byPair = {};
   close.forEach(c => { const k = c.a + '-' + c.b; if (!byPair[k]) byPair[k] = { n: 0, min: 9, t0: c.t, t1: c.t };
     byPair[k].n++; byPair[k].min = Math.min(byPair[k].min, c.d); byPair[k].t1 = c.t; });
-  return { maxSpeed, closeCount: close.length, byPair };
+  // audit pintu (aturan 52): penyeberangan z=0.68 harus di lubang pintu
+  // Bayu x3.9..5.7 / Tono x-5.7..-3.9; kaca di luar itu = pelanggaran.
+  const doorViol = [];
+  actors.forEach(([n, m, vis]) => {
+    let prev = m(0);
+    for (let t = 0.05; t <= TOTAL; t += 0.05) {
+      const p = m(t);
+      if (vis(t) && vis(t - 0.05) && (prev.z - 0.68) * (p.z - 0.68) < 0) {
+        const u = (0.68 - prev.z) / (p.z - prev.z), xc = prev.x + (p.x - prev.x) * u;
+        const inDoor = (xc >= 3.9 && xc <= 5.7) || (xc >= -5.7 && xc <= -3.9);
+        const inShop = Math.abs(xc) <= 21;
+        if (inShop && !inDoor) doorViol.push({ n, t: +t.toFixed(2), x: +xc.toFixed(2) });
+      }
+      prev = p;
+    }
+  });
+  return { maxSpeed, closeCount: close.length, byPair, doorViol };
 };
 window.renderFrameData = function (t) {
   window.renderFrame(t);
