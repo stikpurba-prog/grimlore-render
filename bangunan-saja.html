@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#eef4f8}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './GLTFLoader.js';
+import { BANGUNAN_B64 } from './bangunan-data.js';
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(1080,1080); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.toneMapping=THREE.NeutralToneMapping; renderer.toneMappingExposure=1.25; renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xeef4f8);
+const camera=new THREE.PerspectiveCamera(42,1,0.1,200);
+camera.position.set(9.5,5.2,17.5); camera.lookAt(0,3.6,-1);
+const sun=new THREE.DirectionalLight(0xfff0d0,4.2); sun.position.set(9,13,10); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-12;sun.shadow.camera.right=12;sun.shadow.camera.top=12;sun.shadow.camera.bottom=-12;
+scene.add(sun); scene.add(new THREE.HemisphereLight(0xbfe6ff,0xf0dcb0,1.6)); scene.add(new THREE.AmbientLight(0xffffff,0.45));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0xdfe8ee,roughness:1}));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+function textBoard(w,h,text,bg){
+ const cv=document.createElement('canvas');cv.width=1024;cv.height=Math.round(1024*h/w);
+ const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);
+ c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='900 132px "Noto Sans",sans-serif';
+ c.fillText(text,cv.width/2,cv.height/2);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t}));
+}
+const bin=atob(BANGUNAN_B64['barbershop-bayu']);const bytes=new Uint8Array(bin.length);
+for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+new GLTFLoader().parseAsync(bytes.buffer,'').then(gt=>{
+ const b=gt.scene; b.position.set(0,0,-3.4); b.scale.set(1.42,1.24,1.34);
+ b.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+  const mn=(o.material&&o.material.name)||'';
+  if(mn==='kaca'){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.22;o.castShadow=false;}
+  if(o.name==='semak_tanaman')o.visible=false;});
+ scene.add(b);
+ const sign=textBoard(7.9,1.55,'BARBER BAYU','#14705f'); sign.position.set(0,7.29,1.38); scene.add(sign);
+ const pl=new THREE.PointLight(0xfff1d6,55,17,1.7); pl.position.set(0,6.4,-2.6); scene.add(pl);
+ window.renderFrame=()=>renderer.render(scene,camera);
+ window.renderFrameData=()=>{renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');};
+ window.ready=true;
+});
+</script></body></html>
