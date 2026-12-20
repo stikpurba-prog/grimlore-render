@@ -1,1 +1,1 @@
-export const ITEM='01-kursi-cukur';
+export const ITEM='02-cermin-meja-rias';
