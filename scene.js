@@ -1134,7 +1134,7 @@ const KOSONGAN = _q.get('kosongan') === '1';
 const VO_T=[0,3.053,9.728,18.32,20.233,26.017,29.401,34.802,41.884,47.343,49.576,58.36,67.071,75.239,81.09,87.09,91.482,94.2];
 const SC_T=[0,3,7.5,12,13.5,18,21.5,26,30.5,34,35.8,42,48,53,57,62,65,68];
 function warpT(t){ t=Math.max(0,Math.min(94.199,t)); let i=0; while(i<17&&t>=VO_T[i+1])i++; const k=(t-VO_T[i])/(VO_T[i+1]-VO_T[i]); return SC_T[i]+k*(SC_T[i+1]-SC_T[i]); }
-window.renderFrame = function (tRaw) { const t = warpT(tRaw);
+window.renderFrame = function (tRaw) { let t = warpT(tRaw);
   if (KOSONGAN) {
     bayu.root.visible = tono.root.visible = false;
     cust.forEach(a => { a.root.visible = false; a.blob.visible = false; });
