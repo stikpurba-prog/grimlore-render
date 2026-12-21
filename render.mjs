@@ -29,4 +29,4 @@ for (let f = START; f < END; f++) {
   if (f % 240 === 0) console.log('frame', f);
 }
 await browser.close();
-console.log('DONE karakter wojak satu v1 still', END - START, 'frames errors=', errors);
+console.log('DONE karakter wojak satu v2 bersih still', END - START, 'frames errors=', errors);

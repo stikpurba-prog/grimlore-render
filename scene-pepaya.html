@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
-<title>Karakter Wojak Satu v1 semi 2.5D</title>
+<title>Karakter Wojak Satu v2 bersih semi 2.5D</title>
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff6e5}canvas{display:block}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script></head>
 <body><script>
@@ -13,116 +13,104 @@ scene.add(new THREE.HemisphereLight(0xfff4e5,0x8a6a4a,.38));
 const sun=new THREE.DirectionalLight(0xfff2cf,1.65);sun.position.set(-6,10,9);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-12;sun.shadow.camera.right=12;
 sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.far=50;scene.add(sun);
-const fill=new THREE.DirectionalLight(0xffffff,.35);fill.position.set(4,2,10);scene.add(fill);
-const INK=0x1c1420,FACE=0xffffff,ORANGE=0xf65300,NAVY=0x123a75,HAIR=0x06060c;
-const M=(c,r=.22)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
+const fill=new THREE.DirectionalLight(0xffffff,.30);fill.position.set(4,2,10);scene.add(fill);
+// v2 BERSIH: outline cokelat TIPIS, matte, tanpa blob highlight, tanpa jahitan putih
+const INK=0x3a2418,FACE=0xffffff,SKIN=0xf3d9b8,ORANGE=0xf65300,NAVY=0x123a75,HAIR=0x14141c;
+const M=(c,r=.45)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
 const MB=c=>new THREE.MeshBasicMaterial({color:c});
 function mesh(p,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;}
-function ball(p,x,y,rx,ry,color,z=0,rz=0,rough=.18){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.z=rz;p.add(g);
- const o=mesh(g,new THREE.SphereGeometry(1,44,30),MB(INK),0,-.05,-.05);o.scale.set(rx*1.04,ry*1.04,Math.min(rx,ry)*.62);
- const b=mesh(g,new THREE.SphereGeometry(1,44,30),M(color,rough),0,0,0);b.scale.set(rx,ry,Math.min(rx,ry)*.66);return g;}
-function limb(p,x1,y1,x2,y2,w=.085,color=INK,z=.05){const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
- const m=mesh(p,new THREE.CylinderGeometry(w*.8,w,len,14),M(color,.3),(x1+x2)/2,(y1+y2)/2,z);
+// bola dengan outline tipis rapi (skala 1.018, geser sangat sedikit)
+function ball(p,x,y,rx,ry,color,z=0,rz=0,rough=.45){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.z=rz;p.add(g);
+ const o=mesh(g,new THREE.SphereGeometry(1,44,30),MB(INK),0,-.012,-.03);o.scale.set(rx*1.02,ry*1.02,Math.min(rx,ry)*.60);
+ const b=mesh(g,new THREE.SphereGeometry(1,44,30),M(color,rough),0,0,0);b.scale.set(rx,ry,Math.min(rx,ry)*.64);return g;}
+function limb(p,x1,y1,x2,y2,w=.10,color=SKIN,z=.05){const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
+ const m=mesh(p,new THREE.CylinderGeometry(w*.85,w,len,16),M(color,.5),(x1+x2)/2,(y1+y2)/2,z);
  m.rotation.z=Math.atan2(dy,dx)-Math.PI/2;return m;}
-function line(p,pts,w=.03,z=.62,color=0x111111){const v=pts.map(q=>new THREE.Vector3(q[0],q[1],q[2]!==undefined?q[2]:z));
+function line(p,pts,w=.028,z=.62,color=0x1a1a1a){const v=pts.map(q=>new THREE.Vector3(q[0],q[1],q[2]!==undefined?q[2]:z));
  const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v),28,w,8),MB(color));p.add(m);return m;}
-function dot(p,x,y,r=.05,z=.64){const m=mesh(p,new THREE.SphereGeometry(r,16,12),MB(0x111111),x,y,z);m.scale.z=.4;return m;}
-// semi 2.5D: highlight mengkilap + bayangan gradasi lembut mengikuti volume
-function gloss(p,x,y,rx,ry,rz=-.5,op=.5){const m=new THREE.Mesh(new THREE.CircleGeometry(1,32),
- new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:op,depthWrite:false}));
- m.position.set(x,y,.68);m.scale.set(rx,ry,1);m.rotation.z=rz;p.add(m);return m;}
-function shade(p,x,y,rx,ry,rz=.4,op=.16){const m=new THREE.Mesh(new THREE.CircleGeometry(1,32),
- new THREE.MeshBasicMaterial({color:0x8a5a34,transparent:true,opacity:op,depthWrite:false}));
- m.position.set(x,y,.66);m.scale.set(rx,ry,1);m.rotation.z=rz;p.add(m);return m;}
-function stitch(p,x1,y1,x2,y2,z=.6,color=0xffffff){const n=Math.max(3,Math.round(Math.hypot(x2-x1,y2-y1)/.11));
- for(let i=0;i<n;i++){const a=i/n,b=a+.55/n;
-  limb(p,x1+(x2-x1)*a,y1+(y2-y1)*a,x1+(x2-x1)*b,y1+(y2-y1)*b,.016,color,z);}}
+function dot(p,x,y,r=.05,z=.64){const m=mesh(p,new THREE.SphereGeometry(r,16,12),MB(0x1a1a1a),x,y,z);m.scale.z=.4;return m;}
 const g=new THREE.Group();g.scale.setScalar(3.0);g.position.y=.05;scene.add(g);
-// bayangan tanah lembut berlapis
-[[1.55,.30,.20],[1.25,.24,.26],[.92,.18,.30]].forEach(s=>{
- const sh=new THREE.Mesh(new THREE.CircleGeometry(1,40),new THREE.MeshBasicMaterial({color:0x8a6a3d,transparent:true,opacity:s[2]}));
- sh.scale.set(s[0],s[1],1);sh.position.set(.18,-2.30,-.15);g.add(sh);});
-// kaki celana navy + saku + jahitan
-[-.34,.34].forEach((lx,i)=>{
- limb(g,lx,-1.05,lx+(i? .07:-.07),-2.02,.21,NAVY,.02);
- limb(g,lx+(i?.02:-.02),-1.12,lx+(i?.09:-.09),-1.95,.018,0x7fa8e0,.24); // jahitan samping
- line(g,[[lx-.16,-1.18],[lx+(i?.10:-.10),-1.30],[lx+(i?.16:-.16),-1.48]],.02,.25,0x0a2450); // saku
+// bayangan tanah satu lapis lembut
+const sh=new THREE.Mesh(new THREE.CircleGeometry(1,44),new THREE.MeshBasicMaterial({color:0x9a7a4d,transparent:true,opacity:.28}));
+sh.scale.set(1.45,.26,1);sh.position.set(.12,-2.32,-.15);g.add(sh);
+// kaki celana navy + saku halus
+[-.32,.32].forEach((lx,i)=>{
+ limb(g,lx,-1.02,lx+(i?.06:-.06),-2.00,.20,NAVY,.02);
+ line(g,[[lx-.15,-1.16],[lx+(i?.09:-.09),-1.27],[lx+(i?.14:-.14),-1.44]],.018,.24,0x0a2450);
 });
-// sepatu cokelat + sol + tali sepatu silang
-[-.44,.44].forEach(sx=>{
- ball(g,sx,-2.16,.34,.15,0x6b3410,.12,0,.3);
- ball(g,sx,-2.26,.36,.07,0x2a1c20,.10);
- for(let i=0;i<3;i++){const yy=-2.06-i*.07;
-  limb(g,sx-.13,yy,sx+.13,yy-.05,.018,0xfff2cf,.30);limb(g,sx+.13,yy,sx-.13,yy-.05,.018,0xfff2cf,.30);}
- gloss(g,sx-.12,-2.08,.13,.045,-.4,.45);});
-// lengan: kiri melambai ke atas, kanan turun memegang karung
-limb(g,-.62,.34,-1.18,.78,.095,INK,.10);limb(g,-1.18,.78,-1.34,1.42,.085,INK,.16);
-ball(g,-1.38,1.58,.19,.21,FACE,.30); // tangan melambai
-[-.10,-.035,.035,.10].forEach((fx,i)=>limb(g,-1.38+fx,1.72,-1.40+fx*1.5,1.92-(i%2)*.04,.028,INK,.34));
-limb(g,-1.52,1.52,-1.66,1.66,.028,INK,.34); // ibu jari
-gloss(g,-1.46,1.66,.07,.10,-.4,.5);
-limb(g,.62,.34,1.02,-.18,.095,INK,.10);limb(g,1.02,-.18,1.16,-.62,.085,INK,.20);
-// badan kaos oranye membulat (lathe) + outline tinta bawah
-const prof=[[.01,-1.30],[.54,-1.28],[.82,-1.06],[.90,-.55],[.86,-.05],[.74,.38],[.54,.64],[.30,.76],[.01,.80]];
-const pts=prof.map(q=>new THREE.Vector2(q[0]*1.05,q[1]));
-const bo=mesh(g,new THREE.LatheGeometry(pts,40),MB(INK),.02,-.06,-.06);bo.scale.set(1.05,1,.60);
-const bd=mesh(g,new THREE.LatheGeometry(pts,40),M(ORANGE,.24),0,0,0);bd.scale.set(1,1,.64);
-// lengan kaos pendek oranye
-ball(g,-.68,.36,.26,.30,ORANGE,.14,.5,.26);ball(g,.68,.36,.26,.30,ORANGE,.14,-.5,.26);
-stitch(g,-.86,.16,-.52,.02,.42,0xffd9b0);stitch(g,.52,.02,.86,.16,.42,0xffd9b0);
-// kerah kaos + jahitan kerah + jahitan bawah kaos + lipatan kain
-const collar=mesh(g,new THREE.TorusGeometry(.34,.075,12,40),M(0xc23e00,.3),0,.72,.30);
+// sepatu cokelat + sol + tali silang rapi
+[-.42,.42].forEach(sx=>{
+ ball(g,sx,-2.15,.33,.15,0x7a3d14,.12,0,.5);
+ ball(g,sx,-2.26,.35,.06,0x33241c,.10);
+ for(let i=0;i<3;i++){const yy=-2.05-i*.07;
+  limb(g,sx-.12,yy,sx+.12,yy-.045,.016,0xfff2cf,.30);limb(g,sx+.12,yy,sx-.12,yy-.045,.016,0xfff2cf,.30);}
+});
+// lengan kulit terang: kiri melambai, kanan ke karung di depan samping
+limb(g,-.60,.30,-1.10,.72,.105,SKIN,.08);limb(g,-1.10,.72,-1.26,1.34,.095,SKIN,.14);
+ball(g,-1.30,1.50,.18,.20,SKIN,.28,0,.5);
+[-.09,-.03,.03,.09].forEach((fx,i)=>limb(g,-1.30+fx,1.65,-1.32+fx*1.45,1.84-(i%2)*.035,.026,SKIN,.32));
+limb(g,-1.44,1.44,-1.57,1.57,.026,SKIN,.32);
+limb(g,.60,.30,.94,-.16,.105,SKIN,.08);limb(g,.94,-.16,1.02,-.54,.095,SKIN,.30);
+// badan proporsional: bahu, dada, pinggang sedikit, kaos jatuh rapi
+const prof=[[.01,-1.26],[.60,-1.24],[.76,-1.02],[.72,-.55],[.76,-.08],[.72,.34],[.58,.60],[.32,.74],[.01,.78]];
+const pts=prof.map(q=>new THREE.Vector2(q[0],q[1]));
+const bo=mesh(g,new THREE.LatheGeometry(pts,44),MB(INK),0,-.015,-.03);bo.scale.set(1.02,1,.58);
+const bd=mesh(g,new THREE.LatheGeometry(pts,44),M(ORANGE,.42),0,0,0);bd.scale.set(1,1,.62);
+// lengan kaos pendek rapi
+ball(g,-.64,.34,.24,.28,ORANGE,.12,.45,.45);ball(g,.64,.34,.24,.28,ORANGE,.12,-.45,.45);
+// kerah + garis hem halus senada gelap (bukan putus-putus putih)
+const collar=mesh(g,new THREE.TorusGeometry(.32,.06,12,40),M(0xc23e00,.5),0,.70,.28);
 collar.rotation.x=Math.PI/2.25;collar.scale.set(1,.62,1);
-stitch(g,-.30,.60,.30,.60,.58,0xffd9b0);
-stitch(g,-.72,-1.16,.72,-1.16,.55,0xffd9b0);
-line(g,[[-.55,-.30],[-.38,-.52],[-.42,-.78]],.02,.57,0xb83a00);
-line(g,[[.58,-.22],[.44,-.46],[.50,-.72]],.02,.57,0xb83a00);
-gloss(g,-.42,.18,.20,.42,-.35,.38);shade(g,.58,-.55,.26,.55,.3,.18);
-// karung beras kecil di tangan kanan: tekstur anyaman + tulisan BERAS
-const sc=document.createElement('canvas');sc.width=sc.height=256;const sx2=sc.getContext('2d');
-sx2.fillStyle='#e8d3a8';sx2.fillRect(0,0,256,256);
-sx2.strokeStyle='rgba(150,110,60,.45)';sx2.lineWidth=2;
-for(let i=0;i<=256;i+=16){sx2.beginPath();sx2.moveTo(i,0);sx2.lineTo(i,256);sx2.stroke();
- sx2.beginPath();sx2.moveTo(0,i);sx2.lineTo(256,i);sx2.stroke();}
-sx2.fillStyle='#7a4a16';sx2.textAlign='center';sx2.font='900 54px Arial';sx2.fillText('BERAS',128,140);
-sx2.font='700 24px Arial';sx2.fillText('5 kg',128,176);
-sx2.strokeStyle='#7a4a16';sx2.lineWidth=5;sx2.strokeRect(28,78,200,122);
+line(g,[[-.62,-1.12],[-.30,-1.18],[.30,-1.18],[.62,-1.12]],.016,.50,0xb83a00);
+line(g,[[-.48,-.28],[-.36,-.50],[-.40,-.74]],.016,.52,0xc24400);
+line(g,[[.50,-.20],[.40,-.44],[.45,-.68]],.016,.52,0xc24400);
+// highlight kecil halus satu sisi saja
+const hl=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,depthWrite:false}));
+hl.position.set(-.38,.05,.55);hl.scale.set(.13,.30,1);hl.rotation.z=-.3;g.add(hl);
+// karung di depan samping badan, label utuh terbaca
+const sc=document.createElement('canvas');sc.width=256;sc.height=256;const c2=sc.getContext('2d');
+c2.fillStyle='#ecd9ae';c2.fillRect(0,0,256,256);
+c2.strokeStyle='rgba(160,120,70,.28)';c2.lineWidth=1;
+for(let i=0;i<=256;i+=12){c2.beginPath();c2.moveTo(i,0);c2.lineTo(i,256);c2.stroke();
+ c2.beginPath();c2.moveTo(0,i);c2.lineTo(256,i);c2.stroke();}
 const sackTex=new THREE.CanvasTexture(sc);
-const sack=new THREE.Group();sack.position.set(1.22,-1.18,.28);sack.rotation.z=-.08;g.add(sack);
-const so=mesh(sack,new THREE.SphereGeometry(1,36,26),MB(INK),0,-.04,-.04);so.scale.set(.52,.62,.34);
+const sack=new THREE.Group();sack.position.set(1.06,-1.14,.34);sack.rotation.z=-.05;g.add(sack);
+const so=mesh(sack,new THREE.SphereGeometry(1,36,26),MB(INK),0,-.012,-.03);so.scale.set(.50,.60,.32);
 const sb=mesh(sack,new THREE.SphereGeometry(1,36,26),
- new THREE.MeshStandardMaterial({map:sackTex,roughness:.55}),0,0,0);sb.scale.set(.50,.60,.36);
-sb.rotation.y=-Math.PI/2; // tekstur menghadap kamera
-const knot=mesh(sack,new THREE.CylinderGeometry(.16,.26,.24,20),M(0xd9bd85,.5),0,.62,0);
-const tie=mesh(sack,new THREE.TorusGeometry(.20,.045,10,28),M(0x8a5a20,.4),0,.52,.05);tie.rotation.x=Math.PI/2;
-ball(g,1.18,-.60,.17,.17,FACE,.55); // tangan menggenggam leher karung
-gloss(g,1.02,-.92,.12,.26,-.3,.35);
-// kepala bola putih besar
-const cy=1.55,rx=1.06,ry=.97;
-ball(g,0,cy,rx,ry,FACE,.06,0,.16);
-shade(g,.62,cy-.48,.42,.55,.5,.14);gloss(g,-.46,cy+.42,.30,.42,-.5,.55);
-// telinga
-ball(g,-rx-.03,cy-.05,.15,.20,FACE,-.02);ball(g,rx+.03,cy-.05,.15,.20,FACE,-.02);
-line(g,[[-rx-.06,cy+.02],[-rx-.10,cy-.10]],.02,.14);line(g,[[rx+.06,cy+.02],[rx+.10,cy-.10]],.02,.14);
-// rambut hitam belahan samping rapi, bukan helm: cap dangkal + sapuan poni + garis rambut
-const cap=mesh(g,new THREE.SphereGeometry(1,44,30,0,Math.PI*2,0,Math.PI*.40),M(HAIR,.32),0,cy+.20,.02);
-cap.scale.set(rx*1.03,ry*1.03,rx*.68);
-const sweep=ball(g,-.28,cy+.66,.62,.30,HAIR,.42,-.28,.32);
-ball(g,.52,cy+.52,.38,.24,HAIR,.36,.35,.32);
-line(g,[[-.72,cy+.52],[-.30,cy+.66],[.18,cy+.62]],.022,.70,0x3a3a4a); // garis belahan
-line(g,[[-.55,cy+.70],[-.12,cy+.82],[.34,cy+.74]],.018,.70,0x3a3a4a);
-gloss(g,-.48,cy+.74,.30,.10,-.35,.35);
-// WAJAH WOJAK percaya diri: alis miring, mata titik, hidung L, senyum miring
-line(g,[[-.66,cy+.30],[-.40,cy+.38],[-.16,cy+.32]],.042,.66);      // alis kiri tebal
-line(g,[[.16,cy+.36],[.42,cy+.44],[.66,cy+.34]],.042,.66);        // alis kanan naik
-line(g,[[-.58,cy+.16],[-.40,cy+.12],[-.22,cy+.16]],.028,.66);     // garis mata atas
-line(g,[[.22,cy+.18],[.42,cy+.15],[.60,cy+.18]],.028,.66);
-dot(g,-.40,cy+.02,.055,.66);dot(g,.42,cy+.04,.055,.66);           // mata titik
-line(g,[[.04,cy+.08],[-.05,cy-.18],[.13,cy-.22]],.034,.66);       // hidung L
-line(g,[[-.34,cy-.42],[-.02,cy-.52],[.42,cy-.36]],.044,.66);      // senyum miring asimetris
-line(g,[[.38,cy-.46],[.50,cy-.38]],.028,.66);                     // ujung senyum
-line(g,[[-.62,cy-.24],[-.52,cy-.32]],.024,.62);                   // garis pipi
-line(g,[[-.52,cy-.62],[-.24,cy-.74],[.06,cy-.76],[.36,cy-.68],[.56,cy-.54]],.028,.60); // garis dagu
+ new THREE.MeshStandardMaterial({map:sackTex,roughness:.6}),0,0,0);sb.scale.set(.49,.59,.34);
+const knot=mesh(sack,new THREE.CylinderGeometry(.15,.24,.22,20),M(0xdcc08c,.6),0,.60,0);
+const tie=mesh(sack,new THREE.TorusGeometry(.19,.04,10,28),M(0x8a5a20,.5),0,.50,.04);tie.rotation.x=Math.PI/2;
+// label teks utuh di bidang depan karung
+const lc=document.createElement('canvas');lc.width=320;lc.height=220;const l2=lc.getContext('2d');
+l2.clearRect(0,0,320,220);l2.strokeStyle='#7a4a16';l2.lineWidth=6;l2.strokeRect(14,14,292,192);
+l2.fillStyle='#7a4a16';l2.textAlign='center';l2.font='900 72px Arial';l2.fillText('BERAS',160,105);
+l2.font='700 44px Arial';l2.fillText('5 kg',160,168);
+const label=new THREE.Mesh(new THREE.PlaneGeometry(.72,.50),
+ new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(lc),transparent:true}));
+label.position.set(0,-.05,.345);sack.add(label);
+ball(g,1.04,-.52,.16,.16,SKIN,.52,0,.5); // tangan menggenggam leher karung
+// kepala bola putih kertas
+const cy=1.52,rx=1.02,ry=.94;
+ball(g,-rx-.02,cy-.05,.14,.19,FACE,-.02);ball(g,rx+.02,cy-.05,.14,.19,FACE,-.02);
+ball(g,0,cy,rx,ry,FACE,.06,0,.38);
+line(g,[[-rx-.05,cy+.02],[-rx-.09,cy-.09]],.018,.14);line(g,[[rx+.05,cy+.02],[rx+.09,cy-.09]],.018,.14);
+// rambut hitam belahan samping rapi matte, poni sapuan bersih, tanpa blob highlight
+const cap=mesh(g,new THREE.SphereGeometry(1,44,30,0,Math.PI*2,0,Math.PI*.36),M(HAIR,.65),0,cy+.16,.04);
+cap.scale.set(rx*1.015,ry*1.015,rx*.66);
+ball(g,-.30,cy+.60,.58,.26,HAIR,.40,-.22,.65);
+ball(g,.50,cy+.47,.34,.20,HAIR,.34,.30,.65);
+line(g,[[-.68,cy+.48],[-.28,cy+.60],[.16,cy+.57]],.016,.68,0x3d3d4d);
+// WAJAH WOJAK: alis miring, mata titik, hidung L, senyum miring
+line(g,[[-.64,cy+.28],[-.39,cy+.36],[-.16,cy+.30]],.038,.64);
+line(g,[[.16,cy+.34],[.41,cy+.42],[.64,cy+.32]],.038,.64);
+line(g,[[-.56,cy+.14],[-.39,cy+.11],[-.22,cy+.14]],.024,.64);
+line(g,[[.22,cy+.16],[.41,cy+.13],[.58,cy+.16]],.024,.64);
+dot(g,-.39,cy+.01,.052,.64);dot(g,.41,cy+.03,.052,.64);
+line(g,[[.04,cy+.07],[-.04,cy-.17],[.12,cy-.21]],.030,.64);
+line(g,[[-.32,cy-.40],[-.02,cy-.50],[.40,cy-.35]],.040,.64);
+line(g,[[.37,cy-.44],[.48,cy-.37]],.024,.64);
+line(g,[[-.60,cy-.23],[-.51,cy-.31]],.020,.60);
+line(g,[[-.50,cy-.60],[-.23,cy-.71],[.06,cy-.73],[.35,cy-.65],[.54,cy-.52]],.024,.58);
 let cur=0;
 window.renderFrame=function(t){cur=t||0;ren.render(scene,cam);return ren.domElement;};
 window.pausePreview=function(){return cur;};
