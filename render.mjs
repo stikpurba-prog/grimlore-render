@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE tes karakter gaya Astra 10 detik 300 frame errors=", errors);
+console.log('DONE tes karakter gaya Astra 10 detik 300 frame errors=', errors);
