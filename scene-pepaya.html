@@ -263,11 +263,9 @@
   }
   function torso(parent,female) {
     const shirt=female?teal:orange, edge=female?tealEdge:orangeEdge;
-    ball(parent,skin,0,359,0,20,29,19);
-    profile(parent,[[208,1,1,0,0],[209,40,31,0,0],[213,50,37,0,0],[223,54,39,0,0],[249,55,40,0,1],[278,52,39,0,1],[309,49,36,0,0],[329,47,34,0,0],[342,39,29,0,0],[350,25,23,0,0],[353,15,15,0,0],[354,1,1,0,0]],shirt);
-    ovalRing(parent,edge,0,217,0,51.7,37.8,2.2);
-    const collar=ovalRing(parent,edge,0,346,0,24,21,4); collar.rotation.x=.16;
-    const trim=ovalRing(parent,female?tealLight:orangeLite,0,347,0,21,19,1.8); trim.rotation.x=.16;
+    ball(parent,skin,0,356,0,24,32,22);
+    profile(parent,[[194,1,1,0,0],[195,42,32,0,0],[200,51,38,0,0],[214,54,39,0,0],[249,55,40,0,1],[278,52,39,0,1],[309,49,36,0,0],[329,47,34,0,0],[342,39,29,0,0],[350,25,23,0,0],[353,15,15,0,0],[354,1,1,0,0]],shirt);
+    ovalRing(parent,edge,0,203,0,52,38,2.2);
   }
   function sleeve(parent,points,female) {
     const shirt=female?teal:orange, edge=female?tealEdge:orangeEdge;

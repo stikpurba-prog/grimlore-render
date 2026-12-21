@@ -1,4 +1,4 @@
-// Render still sheet karakter gaya pepaya v1 via GitHub Actions (aturan 49+54+55).
+// Render still sheet karakter gaya pepaya v4 via GitHub Actions (aturan 49+54+55).
 // Satu still 540x960 t=0.5: frame yang sama di semua chunk workflow terkunci
 // 1012 frame (pola bangunan-saja), parent ambil 1 frame dari artifact jadi PNG.
 // HTML Astra: window.pausePreview ada (dicek grep), render.mjs memanggil
