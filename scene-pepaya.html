@@ -30,13 +30,13 @@
   const camera = new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,1,3000);
   camera.position.set(270,480,1250);
   camera.lookAt(270,480,0);
-  function material(color,roughness=.53,metalness=0) { return new THREE.MeshStandardMaterial({ color, roughness, metalness }); }
-  const skin = material(0xfff3df,.47), skinLight = material(0xfff7e9,.45), earInner = material(0xf3b39a,.64), blush = material(0xf7b6a0,.66);
-  const hair = material(0x20202b,.35), hairDark = material(0x151620,.40), hairSoft = material(0x292936,.37);
-  const ink = material(0x27202a,.56), eye = material(0x201e28,.27), white = material(0xfffdf7,.32), mouth = material(0x512632,.65), tongue = material(0xf18482,.54);
-  const orange = material(0xff791c,.48), orangeEdge = material(0xe95416,.52), orangeLite = material(0xff9b39,.47), navy = material(0x233d64,.58), navyDeep = material(0x192e50,.58);
-  const teal = material(0x11bcaa,.47), tealEdge = material(0x078c86,.52), tealLight = material(0x4dd8c3,.45), tan = material(0xc88e59,.61), tanDeep = material(0xa76a40,.61), tanLight = material(0xdca671,.58);
-  const shoeWhite = material(0xfff9ec,.44), sole = material(0xe7dfd0,.55), sock = material(0xfff8e9,.72), hairTie = material(0xff9b32,.43);
+  function material(color,roughness=.30,metalness=0) { return new THREE.MeshStandardMaterial({ color, roughness, metalness }); }
+  const skin = material(0xffd7ae,.25), skinLight = material(0xffe3c2,.23), earInner = material(0xf3b39a,.42), blush = material(0xf7b6a0,.44);
+  const hair = material(0x101018,.18), hairDark = material(0x0a0a12,.18), hairSoft = material(0x1a1a26,.18);
+  const ink = material(0x27202a,.34), eye = material(0x201e28,.18), white = material(0xfffdf7,.18), mouth = material(0x512632,.43), tongue = material(0xf18482,.32);
+  const orange = material(0xff6200,.26), orangeEdge = material(0xd94a00,.30), orangeLite = material(0xff8a1e,.25), navy = material(0x1c3f78,.36), navyDeep = material(0x122c5c,.36);
+  const teal = material(0x00b3a0,.25), tealEdge = material(0x00857c,.30), tealLight = material(0x2fd4bc,.23), tan = material(0xb5763e,.39), tanDeep = material(0x8f5a2c,.39), tanLight = material(0xc98d52,.36);
+  const shoeWhite = material(0xfff9ec,.22), sole = material(0xe7dfd0,.33), sock = material(0xfff8e9,.50), hairTie = material(0xff9b32,.21);
   const sphereGeo = new THREE.SphereGeometry(1,40,28);
   function group(parent,x=0,y=0,z=0) { const g = new THREE.Group(); parent.add(g); g.position.set(x,y,z); return g; }
   function mesh(parent,geometry,mat,x=0,y=0,z=0) { const m = new THREE.Mesh(geometry,mat); m.position.set(x,y,z); parent.add(m); return m; }
@@ -84,10 +84,10 @@
     const curve=new THREE.CatmullRomCurve3(points,true);
     return mesh(parent,new THREE.TubeGeometry(curve,80,radius,10,true),mat);
   }
-  scene.add(new THREE.HemisphereLight(0xfffaf0,0xffe5cd,1.05));
-  const key=new THREE.DirectionalLight(0xfff2dc,1.04); key.position.set(-450,850,720); scene.add(key);
-  const fill=new THREE.DirectionalLight(0xe3f6ff,.42); fill.position.set(500,240,450); scene.add(fill);
-  const rim=new THREE.DirectionalLight(0xfff1dd,.76); rim.position.set(130,600,-480); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xfffaf0,0xffe5cd,0.52));
+  const key=new THREE.DirectionalLight(0xfff2dc,0.72); key.position.set(-450,850,720); scene.add(key);
+  const fill=new THREE.DirectionalLight(0xe3f6ff,0.22); fill.position.set(500,240,450); scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xfff1dd,0.38); rim.position.set(130,600,-480); scene.add(rim);
   const shadowCanvas=document.createElement("canvas"); shadowCanvas.width=256; shadowCanvas.height=256;
   const ctx=shadowCanvas.getContext("2d");
   const grad=ctx.createRadialGradient(128,128,0,128,128,128);
