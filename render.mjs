@@ -1,5 +1,5 @@
-// Render still sheet karakter gaya pepaya v4 via GitHub Actions (aturan 49+54+55).
-// Satu still 540x960 t=0.5: frame yang sama di semua chunk workflow terkunci
+// Render still sheet lemari pakaian pepaya v1 via GitHub Actions (aturan 49+54+55).
+// Satu still 540x960 t=0: frame yang sama di semua chunk workflow terkunci
 // 1012 frame (pola bangunan-saja), parent ambil 1 frame dari artifact jadi PNG.
 // HTML Astra: window.pausePreview ada (dicek grep), render.mjs memanggil
 // pausePreview DAN pauseEpisode bila ada. Three.js r128 CDN cdnjs dipertahankan
@@ -22,11 +22,11 @@ page.on('console', m => { if (m.type() === 'error') console.log('[console]', m.t
 await page.goto('file://' + path.join(here, 'scene-pepaya.html'), { waitUntil: 'load', timeout: 120000 });
 await page.waitForFunction('window.ready===true', { timeout: 120000 });
 await page.evaluate(() => { if (window.pausePreview) window.pausePreview(); if (window.pauseEpisode) window.pauseEpisode(); });
-await page.evaluate((t) => window.renderFrame(t), 0.5);
-console.log('READY errors=', errors, 'still t=0.5 frames', START, END);
+await page.evaluate((t) => window.renderFrame(t), 0);
+console.log('READY errors=', errors, 'still t=0 frames', START, END);
 for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 95 });
   if (f % 240 === 0) console.log('frame', f);
 }
 await browser.close();
-console.log('DONE sheet karakter pepaya still', END - START, 'frames errors=', errors);
+console.log('DONE sheet lemari pakaian pepaya still', END - START, 'frames errors=', errors);
