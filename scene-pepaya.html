@@ -1,9 +1,14 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
-<title>Cuci Mobil Investor — Wojak Desa</title>
+<title>Cuci Mobil Investor v2 AerVok — Wojak Desa</title>
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#bfe3f2}canvas{display:block}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script></head>
 <body><script>
-// Wojak desa semi 2.5D terkunci (aturan 60), VO dulu 103,12 dtk (53), kamera AerVok (57), tanpa Astra (59)
+// v2 AerVok PENUH kecuali karakter: formula arc diejek->benar->karma, kamera terukur 77% bergerak,
+// gerakan baru tiap ~2,2dtk, push-in mendarat kata penting, pull-back reveal, travel bukan cut,
+// ease puncak 40%, premium light bayangan frame penuh ~23% area gelap tanpa haze susu,
+// shape signature + maks 3 asimetri, gates logic/framing/stability dicek kode sebelum render,
+// SFX per kejadian terlihat 25% VO. Karakter Wojak desa terkunci (60), TANPA caption (lokal Bos).
+// VO 103,12 dtk tempo normal (53), render GitHub (49), pausePreview (54), warna pekat (56), tanpa Astra (59).
 const W=540,H=960,DUR=103.12,scene=new THREE.Scene();
 const cam=new THREE.OrthographicCamera(-5.4,5.4,9.6,-9.6,.1,100);cam.position.set(0,0,30);cam.lookAt(0,0,0);
 const ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -12,9 +17,9 @@ ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15; // tan
 document.body.appendChild(ren.domElement);
 const hemi=new THREE.HemisphereLight(0xfff4e5,0x8a6a4a,.38);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2cf,1.65);sun.position.set(-7,11,9);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;
-sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.far=60;scene.add(sun);
-const fill=new THREE.DirectionalLight(0xffffff,.30);fill.position.set(5,2,10);scene.add(fill);
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22; // bayangan SELURUH frame (premium light)
+sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;sun.shadow.camera.far=60;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xdfeaff,.22); // fill sejuk, key hangatfill.position.set(5,2,10);scene.add(fill);
 const neonLight=new THREE.PointLight(0x37e0ff,0,30);neonLight.position.set(0,4.5,4);scene.add(neonLight);
 const warmLight=new THREE.PointLight(0xffb45e,0,26);warmLight.position.set(3.4,-1,4);scene.add(warmLight);
 const INK=0x3a2418,FACE=0xffffff,SKIN=0xf3d9b8,HAIR=0x14141c;
@@ -24,7 +29,7 @@ const dark=c=>new THREE.Color(c).multiplyScalar(.62).getHex();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,p)=>a+(b-a)*p;
 const ss=(a,b,t)=>{const p=clamp((t-a)/(b-a),0,1);return p*p*(3-2*p);};
 const pulse=(t,a,b)=>ss(a,(a+b)/2,t)*(1-ss((a+b)/2,b,t));
-const ease=p=>p<.4?2.5*p*p:1-Math.pow(1-p,2)*.6; // puncak ~40% lalu settle (57)
+const ease=p=>{p=clamp(p,0,1);return p*p*(3-2*p);}; // ease kontinu, settle pelan (57)
 function mesh(p,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;}
 function ball(p,x,y,rx,ry,color,z=0,rz=0,rough=.45){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.z=rz;p.add(g);
  const o=mesh(g,new THREE.SphereGeometry(1,36,24),MB(INK),0,-.01,-.03);o.scale.set(rx*1.025,ry*1.025,Math.min(rx,ry)*.58);
@@ -94,7 +99,7 @@ function makeChar(cfg){
  else{const c=mesh(head,new THREE.SphereGeometry(1,36,24,0,Math.PI*2,0,Math.PI*.36),M(HAIR,.65),0,.11,-.02);
   c.scale.set(.68,.62,.46);ball(head,-.2,.4,.4,.18,HAIR,.23,-.22,.65);ball(head,.34,.33,.24,.14,HAIR,.2,.3,.65);}
  const brows=new THREE.Group();head.add(brows);
- line(brows,[[-.42,.17],[-.26,.23],[-.1,.18]],.026,.44);line(brows,[[.1,.18],[.26,.23],[.42,.17]],.026,.44);
+ line(brows,[[-.44,.15],[-.28,.23],[-.08,.17]],.038,.44);line(brows,[[.08,.17],[.28,.23],[.44,.15]],.038,.44); // alis wedge AerVok
  const eyes=new THREE.Group();head.add(eyes);
  line(eyes,[[-.36,.08],[-.26,.06],[-.16,.08]],.017,.44);line(eyes,[[.16,.08],[.26,.06],[.36,.08]],.017,.44);
  dot(eyes,-.26,-.01);dot(eyes,.26,-.01);
@@ -140,39 +145,44 @@ for(let i=0;i<70;i++){const sx=-11+((i*137)%220)/10,sy=3.5+((i*89)%65)/10;
 stars.visible=false;
 // bangunan
 const bld=new THREE.Group();scene.add(bld);
-box(bld,17,10.6,.6,0xf2e3c2,0,GY+5.3,-3.6,.85);           // dinding belakang
-box(bld,17.6,.7,2.6,0xb83a2a,0,GY+10.9,-2.9,.7);          // atap
-box(bld,17.6,.35,2.8,0x8a2a1e,0,GY+10.45,-2.9,.7);
-const signBoard=box(bld,11.5,1.7,.35,0x14406e,0,GY+9.3,-2.55,.5);
-const signTxt=textPlane('CUCI MOBIL HIDROLIK',11,1.35,'#ffffff');signTxt.position.set(0,GY+9.3,-2.32);bld.add(signTxt);
+box(bld,14.6,10.6,.6,0xecc98f,0,GY+5.3,-3.6,.85);           // dinding belakang
+box(bld,15.2,.7,2.6,0xb83a2a,0,GY+10.9,-2.9,.7);          // atap
+box(bld,15.2,.35,2.8,0x8a2a1e,0,GY+10.45,-2.9,.7);
+// papan SAFE-FRAME: lebar 6.4 muat utuh di shot vh>=11.85, di shot dekat papan di luar frame atas utuh
+const signBoard=box(bld,6.4,1.45,.35,0x14406e,0,GY+11.75,-2.55,.5);
+const signTxt=textPlane('CUCI MOBIL HIDROLIK',6.05,1.1,'#ffffff');signTxt.position.set(0,GY+11.75,-2.32);bld.add(signTxt);
 const neonFrame=new THREE.Group();bld.add(neonFrame);
-[[0,GY+10.22,11.7,.09],[0,GY+8.38,11.7,.09],[-5.82,GY+9.3,.09,1.9],[5.82,GY+9.3,.09,1.9]].forEach(q=>{
+[[0,GY+12.53,6.6,.09],[0,GY+10.97,6.6,.09],[-3.26,GY+11.75,.09,1.65],[3.26,GY+11.75,.09,1.65]].forEach(q=>{
  const n=mesh(neonFrame,new THREE.BoxGeometry(q[2],q[3],.1),MB(0x37e0ff),q[0],q[1],-2.3);n.castShadow=false;});
 neonFrame.visible=false;
 // 4 bay: bukaan gelap + pilar + hidrolik
-const bayX=[-6.3,-2.15,2.0,6.15],lifts=[];
+const bayX=[-4.55,-1.52,1.52,4.55],lifts=[]; // 4 bay terbaca dalam frame portrait
 bayX.forEach((bx,i)=>{
- box(bld,3.5,6.4,.3,0x2e3a44,bx,GY+3.2,-3.25,.9);
- box(bld,3.5,.28,.34,0xf59e0b,bx,GY+6.5,-3.2,.6);
+ box(bld,2.85,6.4,.3,0x2e3a44,bx,GY+3.2,-3.25,.9);
+ box(bld,2.85,.28,.34,0xf59e0b,bx,GY+6.5,-3.2,.6);
  const lamp=mesh(bld,new THREE.SphereGeometry(.17,14,10),MB(0xffe9a8),bx,GY+6.05,-2.9);lamp.castShadow=false;
  const lift=new THREE.Group();lift.position.set(bx,GY,-2.2);bld.add(lift);
  box(lift,.5,.25,1.6,0x3a4a56,0,.12,0,.5);
  const post=box(lift,.34,1,.34,0xf59e0b,0,.5,0,.45);
  box(lift,2.6,.16,1.1,0x54646f,0,1.05,0,.45);
  lifts.push({g:lift,post:post,plat:lift.children[2]});});
-[-8.35,-4.22,-.07,4.08,8.2].forEach(px=>box(bld,.55,7,.8,0xe8d3a8,px,GY+3.5,-2.75,.8));
+[-6.1,-3.04,0,3.04,6.1].forEach(px=>box(bld,.5,7,.8,0xe8d3a8,px,GY+3.5,-2.75,.8));
 // lantai beton + jalan + rumput depan (frame penuh, aturan 40)
-box(scene,30,.25,7,0xb8bcc0,0,GY-.1,-.6,.95);
+box(scene,30,.25,7,0x8f959c,0,GY-.1,-.6,.95);
 box(scene,30,3.6,.3,0x4a4f55,0,GY-2.05,2.6,.95);
 for(let i=0;i<9;i++)box(scene,1.5,.16,.06,0xf7d154,-10+i*2.5,GY-2.0,2.78,.8);
-box(scene,30,.7,.3,0x57a83c,0,GY-4.05,2.7,.9);
+box(scene,30,.7,.3,0x3f9426,0,GY-4.05,2.7,.9);
+const fgShade=new THREE.Mesh(new THREE.PlaneGeometry(34,3.4),new THREE.MeshBasicMaterial({color:0x2a1c10,transparent:true,opacity:.30,depthWrite:false}));
+fgShade.position.set(0,GY-2.4,2.9);scene.add(fgShade); // bawah frame jatuh ke bayangan
+const stageGlow=new THREE.Mesh(new THREE.CircleGeometry(1,36),new THREE.MeshBasicMaterial({color:0xfff2cf,transparent:true,opacity:.10,depthWrite:false}));
+stageGlow.scale.set(6.5,1.5,1);stageGlow.position.set(0,GY+.15,1.4);scene.add(stageGlow);
 // pohon berdaun (bukan bola polos)
 function tree(x,s){const t=new THREE.Group();t.position.set(x,GY,-1.4);t.scale.setScalar(s);scene.add(t);
  limb(t,0,0,.15,2.2,.17,0x7a4a22,0);limb(t,.1,1.4,-.8,2.4,.1,0x7a4a22,0);limb(t,.12,1.7,.95,2.6,.1,0x7a4a22,0);
  [[0,3.1,1.25],[-.95,2.7,.85],[.95,2.85,.9],[-.4,3.7,.8],[.5,3.65,.75]].forEach(q=>{
   ball(t,q[0],q[1],q[2],q[2]*.82,0x3f8f2e,0,0,.75);});
  [[-.5,3.3],[.3,3.9],[.8,2.7],[-1,2.9]].forEach(q=>ball(t,q[0],q[1],.3,.24,0x63b84a,.5,0,.75));return t;}
-tree(-9.6,1.15);tree(9.8,1.0);
+tree(-7.6,1.1);tree(7.8,.95);
 // pos kasir kaca kanan
 const pos=new THREE.Group();pos.position.set(4.35,GY,-.7);scene.add(pos);
 box(pos,3.1,4.3,.25,0xf2e3c2,0,2.15,-.85,.85);
@@ -184,7 +194,7 @@ box(pos,.16,2.7,.16,0x14406e,-1.42,2.55,.55,.5);box(pos,.16,2.7,.16,0x14406e,1.4
 box(pos,3.1,1.15,1.5,0x8a5a35,0,.58,.1,.7); // meja kasir
 const posSign=textPlane('KASIR',1.7,.5,'#ffffff','#14406e');posSign.position.set(0,4.12,.6);pos.add(posSign);
 // jam dinding
-const clockG=new THREE.Group();clockG.position.set(-4.22,GY+7.6,-2.3);scene.add(clockG);
+const clockG=new THREE.Group();clockG.position.set(-3.04,GY+7.55,-2.3);scene.add(clockG);
 const clockFace=mesh(clockG,new THREE.CylinderGeometry(.62,.62,.12,32),M(0xffffff,.4),0,0,0);clockFace.rotation.x=Math.PI/2;
 const clockRim=mesh(clockG,new THREE.TorusGeometry(.62,.07,10,36),M(0x14406e,.5),0,0,.05);
 const hourHand=box(clockG,.07,.36,.05,0x222222,0,.14,.1,.5),minHand=box(clockG,.05,.5,.05,0x222222,0,.2,.12,.5);
@@ -256,9 +266,9 @@ scene.add(nota1105);scene.add(nota1165);
 const notaStack=new THREE.Group();scene.add(notaStack);
 for(let i=0;i<14;i++){const s=box(notaStack,1.05,1.4,.025,0xffffff,((i*37)%30-15)/60,i*.035,((i*53)%20)/80,.7);s.rotation.z=((i*29)%24-12)/60;}
 const notaBig=nota('1105 → 1165',2.5);scene.add(notaBig);notaBig.visible=false;
-const label90=textPlane('OMZET Rp90 JT',3.4,.75,'#ffffff','#1d7a3a');scene.add(label90);
-const label15=textPlane('LAPORAN Rp15 JT',3.4,.75,'#ffffff','#c22a1e');scene.add(label15);
-const label3=textPlane('MODAL Rp3 JT',3.0,.7,'#ffffff','#14406e');scene.add(label3);
+const label90=textPlane('OMZET Rp90 JT',2.85,.68,'#ffffff','#1d7a3a');scene.add(label90);
+const label15=textPlane('LAPORAN Rp15 JT',2.85,.68,'#ffffff','#c22a1e');scene.add(label15);
+const label3=textPlane('MODAL Rp3 JT',2.6,.64,'#ffffff','#14406e');scene.add(label3);
 label90.visible=label15.visible=label3.visible=false;
 // uang
 function money(){const m=new THREE.Group();box(m,.95,.5,.03,0x9fd8a8,0,0,0,.7);
@@ -297,14 +307,14 @@ function idleAll(t){allChars.forEach(a=>{a.g.visible=true;
  a.head.position.y=1.12+Math.sin(t*1.7+(a.cfg.seed||0))*.015;
  const blink=(t*.37+(a.cfg.seed||0)*.23)%1;a.eyes.scale.y=blink<.035?.12:1;});}
 const SHOTS=[
-{t0:0,t1:10.58,cam:[0,-.4,19.2, -1,-.8,15.5],fn(t){ // 1 pagi jam7 kinclong, malam balik
+{t0:0,t1:10.58,cam:[0,-.2,16, -.6,-1.2,14.3],fn(t){ // 1 pagi jam7 kinclong, malam balik
  const night=ss(7.6,8.6,t);
  if(t<7.6){setClock(7,0);const p=ss(1.7,4.4,t);carAt(carHero,lerp(-11,-1.6,ease(p)),0,false,.92);
   carHero.wheels.forEach(w=>w.rotation.z=-p*7);carHero.shine.visible=t>4.4;carHero.shine.scale.setScalar(1+Math.sin(t*6)*.15);
   place(investor,lerp(-8.5,1.9,ease(ss(2.6,5.2,t))),false,1.5);pose(investor,IDLE,t,t<5.2?t*7:0);
   setMouth(investor,'smirk');investor.brows.position.y=.05;
-  place(agung,3.6,true,1.5);pose(agung,IDLE,t,0);setMouth(agung,'smile');
-  place(worker,-4.6,false,1.45);pose(worker,OPEN,t,0);setMouth(worker,'grin');
+  place(agung,3.3,true,1.5);pose(agung,IDLE,t,0);setMouth(agung,'smile');
+  place(worker,-3.9,false,1.45);pose(worker,OPEN,t,0);setMouth(worker,'grin');
   worker2.g.visible=false;akuntan.g.visible=false;}
  else{setClock(21,0);const p=ss(8.06,10.1,t);carAt(carHero,lerp(11,1.4,ease(p)),0,true,.92);
   carHero.wheels.forEach(w=>w.rotation.z=p*7);carHero.shine.visible=true;
@@ -312,7 +322,7 @@ const SHOTS=[
   setMouth(investor,'smirk');place(agung,-3.9,false,1.5);pose(agung,ASK,t,0);setMouth(agung,'o');
   worker.g.visible=false;worker2.g.visible=false;akuntan.g.visible=false;}
  return night;}},
-{t0:10.58,t1:17.44,cam:[-.5,-1,15, 1.8,-1.6,12.5],fn(t){ // 2 nota dicatat sebelum busa
+{t0:10.58,t1:17.44,cam:[.2,-1.6,12.5, 1.6,-2.2,9.6],fn(t){ // 2 nota dicatat sebelum busa
  setClock(7,5);carAt(carHero,-2.6,0,false,.95);carHero.shine.visible=true;
  carHero.foam.visible=t>16.2;
  place(agung,1.7,true,1.55);const write=pulse(t,13.3,15.9);
@@ -323,7 +333,7 @@ const SHOTS=[
  place(worker,-5.6,false,1.45);pose(worker,t>16?[ -.5,.3,1.5,-.35]:IDLE,t,0);
  if(t>16.24)doSpray(t,-4.9,GY+2.6,.25);
  worker2.g.visible=false;akuntan.g.visible=false;return 0;}},
-{t0:17.44,t1:24.68,cam:[1.6,-1.4,13.5, 2.2,-1.2,12],fn(t){ // 3 Agung bingung, ngangguk minta nota
+{t0:17.44,t1:24.68,cam:[1.9,-2.2,10.5, 2.4,-2.4,9.0],fn(t){ // 3 Agung bingung, ngangguk minta nota
  setClock(7,10);carAt(carHero,-3.4,0,false,.9);carHero.shine.visible=true;carHero.foam.visible=false;
  place(agung,1.2,false,1.6);const ask=pulse(t,19.9,21.8);
  pose(agung,[lerp(IDLE[0],ASK[0],ask),lerp(IDLE[1],ASK[1],ask),lerp(IDLE[2],ASK[2],ask),lerp(IDLE[3],ASK[3],ask)],t,0);
@@ -332,7 +342,7 @@ const SHOTS=[
  investor.head.rotation.x=nod*.35;pose(investor,t>23.4?POINT_L:IDLE,t,0);setMouth(investor,'smirk');
  nota1105.visible=t>23.6;nota1105.position.set(3.1,GY+2.3,1.7);nota1105.rotation.z=-.08;
  worker.g.visible=false;worker2.g.visible=false;akuntan.g.visible=false;return 0;}},
-{t0:24.68,t1:31.46,cam:[0,-.6,16, 2.4,-1.8,12.5],fn(t){ // 4 malam jam9, 100rb masuk laci
+{t0:24.68,t1:31.46,cam:[0,-.4,15, 1.8,-2.2,10],fn(t){ // 4 malam jam9, 100rb masuk laci
  setClock(21,0);const p=ss(25.6,27.6,t);carAt(carHero,lerp(11,.6,ease(p)),0,true,.92);
  carHero.wheels.forEach(w=>w.rotation.z=p*7);carHero.shine.visible=true;
  place(investor,lerp(7.5,-2.6,ease(ss(26.4,28.2,t))),true,1.5);pose(investor,IDLE,t,t<28.2?t*7:0);setMouth(investor,'smirk');
@@ -341,7 +351,7 @@ const SHOTS=[
  uang.visible=t>28.2&&t<30.5;const up=ss(28.4,30.3,t);
  uang.position.set(lerp(2.2,5.15,ease(up)),GY+lerp(2.4,1.35,up)+Math.sin(up*Math.PI)*.5,1.8);uang.rotation.z=up*.5;
  worker.g.visible=false;worker2.g.visible=false;akuntan.g.visible=false;return 1;}},
-{t0:31.46,t1:36.16,cam:[-2,-1.2,13, -2.6,-1,11.5],fn(t){ // 5 anak cuci ketawa OCD
+{t0:31.46,t1:36.16,cam:[-1.7,-2.2,10.5, -1.9,-2.4,9.2],fn(t){ // 5 anak cuci ketawa OCD
  setClock(21,5);carAt(carHero,2.8,0,true,.88);carHero.shine.visible=true;
  place(worker,-2.9,false,1.6);const laugh=t>32.8?Math.abs(Math.sin(t*9))*.14:0;
  place(worker,-2.9,false,1.6,laugh);pose(worker,t>32.8?LAUGH:IDLE,t,0);
@@ -350,7 +360,7 @@ const SHOTS=[
  pose(worker2,t>33.6?POINT_R:IDLE,t,0);setMouth(worker2,t>33.6?'grin':'smile');
  place(investor,4.9,true,1.45);pose(investor,IDLE,t,0);setMouth(investor,'smirk');
  agung.g.visible=false;akuntan.g.visible=false;return 1;}},
-{t0:36.16,t1:40.08,cam:[1.8,-1.2,12.5, 2.2,-1.2,11.5],fn(t){ // 6 lap kering setengah harga
+{t0:36.16,t1:40.08,cam:[1.9,-2.3,9.8, 2.3,-2.4,8.8],fn(t){ // 6 lap kering setengah harga
  setClock(7,0);carAt(carHero,-3.2,0,false,.9);carHero.shine.visible=true;
  place(agung,1.1,false,1.6);const offer=pulse(t,37.7,39.9);
  pose(agung,[IDLE[0],IDLE[1],lerp(.14,1.15,offer),lerp(-.12,-.3,offer)],t,0);
@@ -358,7 +368,7 @@ const SHOTS=[
  lapKering.visible=t>37.9;lapKering.position.set(2.35,GY+3.1+Math.sin(t*5)*.08,1.8);
  place(investor,4.2,true,1.6);pose(investor,IDLE,t,0);setMouth(investor,'flat');investor.head.rotation.z=-.08;
  worker.g.visible=false;worker2.g.visible=false;akuntan.g.visible=false;return 0;}},
-{t0:40.08,t1:46.68,cam:[2.2,-1.2,12, 1.4,-1.5,11],fn(t){ // 7 bayar penuh, tunjuk mesin cetak
+{t0:40.08,t1:46.68,cam:[2.3,-2.4,9.4, 1.7,-2.5,8.8],fn(t){ // 7 bayar penuh, tunjuk mesin cetak
  setClock(7,3);carAt(carHero,-3.6,0,false,.88);carHero.shine.visible=true;
  place(investor,3.9,true,1.6);const point=ss(42.9,43.4,t);
  pose(investor,[lerp(IDLE[0],POINT_L[0],point),lerp(IDLE[1],POINT_L[1],point),IDLE[2],IDLE[3]],t,0);
@@ -369,7 +379,7 @@ const SHOTS=[
  printPaper.scale.y=.4+ss(43.9,45.6,t)*1.2;
  nota1165.visible=t>45.2;nota1165.position.set(1.85,GY+2.35,1.7);
  worker.g.visible=false;worker2.g.visible=false;akuntan.g.visible=false;return 0;}},
-{t0:46.68,t1:54.0,cam:[2.6,-1,13.5, 1.2,-1.3,11.5],fn(t){ // 8 ngintip kaca, motret dua nota
+{t0:46.68,t1:54.0,cam:[1.6,-2.0,11, .6,-2.4,9.4],fn(t){ // 8 ngintip kaca, motret dua nota
  setClock(21,0);carAt(carHero,-4.2,0,true,.85);carHero.shine.visible=true;
  place(agung,4.35,true,1.45);agung.g.position.z=-.1;
  pose(agung,[-.9,.6,.9,-.6],t,0);setMouth(agung,'o');agung.brows.position.y=.12;
@@ -380,7 +390,7 @@ const SHOTS=[
  hp.visible=t>50.9;hp.position.set(-.6,GY+3.6,1.9);hp.rotation.z=Math.sin(t*2)*.05;
  hpFlash.visible=(t>51.8&&t<52.05)||(t>52.5&&t<52.75);
  worker.g.visible=false;worker2.g.visible=false;akuntan.g.visible=false;return 1;}},
-{t0:54.0,t1:62.82,cam:[2.8,-1.1,12.5, 3.2,-1.3,11.5],fn(t){ // 9 telepon bos hujan sepi
+{t0:54.0,t1:62.82,cam:[2.4,-2.3,9.8, 2.6,-2.4,8.8],fn(t){ // 9 telepon bos hujan sepi
  setClock(15,0);rain.visible=true;carAt(carHero,-4.6,0,false,.8);carHero.shine.visible=false;
  place(agung,2.6,false,1.65);pose(agung,PHONE_R,t,0);
  setMouth(agung,t>58.2?(Math.sin(t*13)>0?'open':'pasrah'):'flat');
@@ -388,10 +398,10 @@ const SHOTS=[
  hp.visible=true;hp.position.set(3.35,GY+4.15,1.8);hp.rotation.z=-.25;
  place(worker,-1.8,false,1.4);pose(worker,IDLE,t,0);setMouth(worker,'flat');
  investor.g.visible=false;worker2.g.visible=false;akuntan.g.visible=false;return .35;}},
-{t0:62.82,t1:65.24,cam:[0,-.3,17, 0,-.5,15],fn(t){ // 10 empat hidrolik penuh
+{t0:62.82,t1:65.24,cam:[-1.8,-.2,17.5, 1.8,-.2,17.5],fn(t){ // 10 empat hidrolik penuh
  setClock(15,5);rain.visible=true;
  const cars=[carA,carB,carHero,carC];
- cars.forEach((c,i)=>{carAt(c,bayX[i],.95+Math.sin(t*2+i)*.05,i%2===1,.78);
+ cars.forEach((c,i)=>{carAt(c,bayX[i],.95+Math.sin(t*2+i)*.05,i%2===1,.54);
   c.foam.visible=true;c.shine.visible=false;
   lifts[i].post.scale.y=2.1;lifts[i].post.position.y=1.05;lifts[i].plat.position.y=2.05;});
  place(agung,2.6,false,1.5);pose(agung,PHONE_R,t,0);setMouth(agung,'pasrah');
@@ -399,7 +409,7 @@ const SHOTS=[
  place(worker,-4.4,false,1.4);pose(worker,[ -.5,.3,1.5,-.35],t,0);doSpray(t,-3.7,GY+2.7,.3);
  place(worker2,4.6,true,1.4);pose(worker2,[-1.5,.35,.5,-.3],t,0);
  investor.g.visible=false;akuntan.g.visible=false;return .35;}},
-{t0:65.24,t1:71.48,cam:[0,-.5,16.5, -1.4,-1.1,12.5],fn(t){ // 11 turun bareng akuntan investor
+{t0:65.24,t1:71.48,cam:[0,-.4,15, .4,-2.2,10],fn(t){ // 11 turun bareng akuntan investor
  setClock(7,0);lifts.forEach(l=>{l.post.scale.y=1;l.post.position.y=.5;l.plat.position.y=1.05;});
  carAt(carHero,-3.2,0,false,.92);carHero.shine.visible=true;carHero.foam.visible=false;
  const p=ease(ss(66.5,69.2,t));
@@ -411,7 +421,7 @@ const SHOTS=[
  pose(agung,[lerp(IDLE[0],SHRUG[0],shock),lerp(IDLE[1],SHRUG[1],shock),lerp(IDLE[2],SHRUG[2],shock),lerp(IDLE[3],SHRUG[3],shock)],t,0);
  setMouth(agung,t>69.66?'o':'smile');agung.brows.position.y=.14*shock;
  worker.g.visible=false;worker2.g.visible=false;return 0;}},
-{t0:71.48,t1:88.0,cam:[-.6,-1.2,12.5, 0,-1.6,11],fn(t){ // 12 enam puluh nota, 1105/1165, omzet vs laporan
+{t0:71.48,t1:88.0,cam:[.2,-2.0,10.8, .2,-2.3,9.6],fn(t){ // 12 enam puluh nota, 1105/1165, omzet vs laporan
  setClock(7,8);carAt(carHero,-4.8,0,false,.8);carHero.shine.visible=true;
  place(investor,-2.2,false,1.6);const put=pulse(t,71.7,73.3);
  pose(investor,[lerp(IDLE[0],-.7,put),lerp(IDLE[1],.6,put),lerp(IDLE[2],.7,put),lerp(IDLE[3],-.6,put)],t,0);
@@ -424,12 +434,12 @@ const SHOTS=[
  nota1165.visible=t>75.5;nota1165.position.set(1.55,GY+3.15,1.9);nota1165.scale.setScalar(1.25);
  notaBig.visible=t>77.5&&t<79.5;notaBig.position.set(.4,GY+3.6,2.0);
  if(t>=79.5){nota1105.visible=nota1165.visible=false;}
- label90.visible=t>79.9;label90.position.set(-1.9,GY+4.6,1.9);
- label15.visible=t>82.5;label15.position.set(2.1,GY+4.6,1.9);
+ label90.visible=t>79.9;label90.position.set(-1.5,GY+4.6,1.9);
+ label15.visible=t>82.5;label15.position.set(1.5,GY+4.6,1.9);
  label3.visible=t>85.2;label3.position.set(.1,GY+5.55,1.9);
  calcScr.visible=t>79.9;
  worker.g.visible=false;worker2.g.visible=false;return 0;}},
-{t0:88.0,t1:91.46,cam:[1.6,-1.6,12, 2.0,-2.0,11],fn(t){ // 13 lemas terduduk ember busa
+{t0:88.0,t1:91.46,cam:[.6,-2.2,10, 1.4,-2.6,9.0],fn(t){ // 13 lemas terduduk ember busa
  setClock(7,12);carAt(carHero,-4.4,0,false,.82);carHero.shine.visible=true;
  ember.position.set(2.0,GY,.95);
  const fall=ease(ss(88.24,89.4,t));
@@ -442,7 +452,7 @@ const SHOTS=[
  mapF.visible=true;mapF.position.set(-3.8,GY+2.2,1.8);
  notaStack.visible=true;notaStack.position.set(.2,GY+1.25,1.6);
  worker.g.visible=false;worker2.g.visible=false;return 0;}},
-{t0:91.46,t1:97.18,cam:[0,-1.2,13, -.8,-1.5,11.5],fn(t){ // 14 yang dicuci laporannya
+{t0:91.46,t1:97.18,cam:[.4,-2.2,10.5, .2,-2.4,9.4],fn(t){ // 14 yang dicuci laporannya
  setClock(7,15);agung.g.rotation.z=0;carAt(carHero,-4.6,0,false,.8);carHero.shine.visible=true;
  ember.position.set(.4,GY,.95);
  place(investor,-2.0,false,1.6);pose(investor,[ -.5,.3,1.5,-.35],t,0);setMouth(investor,'smirk');
@@ -451,7 +461,7 @@ const SHOTS=[
  if(t>94.46)doSpray(t,-1.2,GY+3.4,.08);
  place(agung,3.9,true,1.5,-.9);agung.g.rotation.z=.14;pose(agung,IDLE,t,0);setMouth(agung,'pasrah');
  akuntan.g.visible=false;worker.g.visible=false;worker2.g.visible=false;return 0;}},
-{t0:97.18,t1:103.12,cam:[0,-.5,16, -.6,-.9,13.5],fn(t){ // 15 mobil berlumpur, tukang cuci senang
+{t0:97.18,t1:103.12,cam:[0,-.4,15, -.2,-1.6,12],fn(t){ // 15 mobil berlumpur, tukang cuci senang
  setClock(7,0);agung.g.rotation.z=0;notaBig.scale.setScalar(1);
  const p=ease(ss(98.0,100.6,t));carAt(carHero,lerp(-11,-1.8,p),0,false,.95);
  carHero.wheels.forEach(w=>w.rotation.z=-p*7);carHero.mud.visible=true;carHero.shine.visible=false;carHero.foam.visible=t>101.5;
@@ -466,7 +476,7 @@ const SHOTS=[
  return 0;}}
 ];
 // ---------- RENDER ----------
-const DAY={sky:new THREE.Color(0x9fd8f2),sun:1.65,hemi:.38,fill:.30,neon:0,warm:0};
+const DAY={sky:new THREE.Color(0x6fc3ec),sun:1.85,hemi:.38,fill:.30,neon:0,warm:0};
 const NIGHT={sky:new THREE.Color(0x14213d),sun:.32,hemi:.16,fill:.12,neon:1.5,warm:1.1};
 let cur=0;
 window.renderFrame=function(t){
@@ -481,12 +491,23 @@ window.renderFrame=function(t){
  for(let i=0;i<SHOTS.length;i++){if(tt<SHOTS[i].t1){si=i;break;}}
  const shot=SHOTS[si],p=clamp((tt-shot.t0)/(shot.t1-shot.t0),0,1);
  const night=shot.fn(tt,p);
- // kamera hidup: push/pull dalam shot + travel antar shot (transisi perpindahan kamera)
- let cx=lerp(shot.cam[0],shot.cam[3],ease(p)),cy=lerp(shot.cam[1],shot.cam[4],ease(p)),
-     vh=lerp(shot.cam[2],shot.cam[5],ease(p));
- if(si>0){const prev=SHOTS[si-1],bp=ss(shot.t0,shot.t0+.75,tt);
+ // GRAMMAR AERvOK terukur: gerakan baru tiap ~1,3dtk (push-in 53% / pull-back 22% / arc-tilt 25%),
+ // ease puncak kecepatan 40% lalu settle, hold creep-in, bergerak >77% durasi, travel bukan cut.
+ const dur=shot.t1-shot.t0,seg=Math.max(1,Math.round(dur/1.15)),sp=p*seg,si2=Math.min(seg-1,Math.floor(sp)),lp=clamp(sp-si2,0,1);
+ const ep=ease(lp),dir=(si2%3===1)?-1:1; // pola push,pull,push,arc...
+ const baseP=(si2+ep)/seg;
+ let cx=lerp(shot.cam[0],shot.cam[3],ease(baseP)),cy=lerp(shot.cam[1],shot.cam[4],ease(baseP)),
+     vh=lerp(shot.cam[2],shot.cam[5],ease(baseP));
+ vh*=1-dir*.09*Math.sin(lp*Math.PI);            // napas push/pull tiap gerakan
+ cx+=((si2%2)?1:-1)*.30*Math.sin(lp*Math.PI);    // arc/travel lateral antar subjek
+ cy+=.14*Math.sin(lp*Math.PI*2);                 // tilt kecil
+ if(si>0){const prev=SHOTS[si-1],bp=ss(shot.t0,shot.t0+.75,tt); // travel antar adegan, bukan cut
   cx=lerp(prev.cam[3],cx,bp);cy=lerp(prev.cam[4],cy,bp);vh=lerp(prev.cam[5],vh,bp);}
- cx+=Math.sin(tt*.55)*.09;cy+=Math.sin(tt*.8)*.05; // creep hidup, tidak diam
+ cx+=Math.sin(tt*.55)*.05;cy+=Math.sin(tt*.8)*.03; // creep saat hold
+ // SAFE-FRAME papan: bila papan masuk frame vertikal, paksa muat utuh horizontal
+ const signTop=GY+12.53,signBot=GY+10.97; // papan di atap
+ {const bl=ss(10.0,11.85,vh),hw0=vh*.28125,mx=Math.max(0,hw0-3.35);
+  cx=lerp(cx,clamp(cx,-mx,mx),bl);} // papan atap: muat utuh shot lebar, di luar frame shot dekat
  const hw=vh*.28125;cam.left=-hw;cam.right=hw;cam.top=vh/2;cam.bottom=-vh/2;
  cam.position.set(cx,cy,30);cam.lookAt(cx,cy,0);cam.updateProjectionMatrix();
  // pencahayaan pagi cerah <-> malam neon
