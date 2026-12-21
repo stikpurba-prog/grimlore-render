@@ -1,4 +1,4 @@
-// Render video Wojak cuci mobil investor v3 kamera 3D keliling via GitHub Actions (aturan 49+53+54+57+59+60, tanpa Astra).
+// Render video Wojak cuci mobil investor v4 set Blender kamera 3D keliling via GitHub Actions (aturan 49+53+54+57+59+60, tanpa Astra).
 // Workflow terkunci 1012 frame: chunk dipetakan ke 3094 frame (103,12 dtk x 30fps) full 540x960.
 // window.pausePreview ada di HTML (dicek grep), render.mjs memanggil pausePreview DAN pauseEpisode bila ada.
 import puppeteer from 'puppeteer-core';
@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE cuci mobil investor Wojak v3 kamera 3D keliling video', END - START, 'frames errors=', errors);
+console.log('DONE cuci mobil investor Wojak v4 set Blender kamera 3D keliling video', END - START, 'frames errors=', errors);
