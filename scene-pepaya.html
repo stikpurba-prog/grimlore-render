@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
-<title>Karakter Wojak Satu v2 bersih semi 2.5D</title>
+<title>Karakter Wojak Satu v3 tangan natural semi 2.5D</title>
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff6e5}canvas{display:block}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script></head>
 <body><script>
@@ -45,19 +45,40 @@ sh.scale.set(1.45,.26,1);sh.position.set(.12,-2.32,-.15);g.add(sh);
  for(let i=0;i<3;i++){const yy=-2.05-i*.07;
   limb(g,sx-.12,yy,sx+.12,yy-.045,.016,0xfff2cf,.30);limb(g,sx+.12,yy,sx-.12,yy-.045,.016,0xfff2cf,.30);}
 });
-// lengan kulit terang: kiri melambai, kanan ke karung di depan samping
-limb(g,-.60,.30,-1.10,.72,.105,SKIN,.08);limb(g,-1.10,.72,-1.26,1.34,.095,SKIN,.14);
-ball(g,-1.30,1.50,.18,.20,SKIN,.28,0,.5);
-[-.09,-.03,.03,.09].forEach((fx,i)=>limb(g,-1.30+fx,1.65,-1.32+fx*1.45,1.84-(i%2)*.035,.026,SKIN,.32));
-limb(g,-1.44,1.44,-1.57,1.57,.026,SKIN,.32);
-limb(g,.60,.30,.94,-.16,.105,SKIN,.08);limb(g,.94,-.16,1.02,-.54,.095,SKIN,.30);
+// v3 TANGAN natural: lengan membulat berotot, siku, telapak+jari melengkung, genggaman karung
+function tube(p,pts,r,color=SKIN,z=.3){const v=pts.map(q=>new THREE.Vector3(q[0],q[1],q[2]!==undefined?q[2]:z));
+ const m=mesh(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v),24,r,12),M(color,.5),0,0,0);return m;}
+function finger(p,pts,r=.034){tube(p,pts,r,SKIN,.36);
+ const t=pts[pts.length-1];ball(p,t[0],t[1],r*1.05,r*1.05,SKIN,t[2]!==undefined?t[2]:.36,0,.5);
+ const m=pts[1];ball(p,m[0],m[1],r*1.12,r*1.12,SKIN,m[2]!==undefined?m[2]:.36,0,.5);}
+// lengan kiri melambai: bahu->siku->pergelangan, otot membulat
+tube(g,[[-.58,.34,.10],[-.88,.52,.12],[-1.08,.74,.16]],.125);
+ball(g,-1.08,.74,.115,.115,SKIN,.18,0,.5); // siku
+tube(g,[[-1.08,.74,.18],[-1.20,1.02,.24],[-1.27,1.30,.30]],.105);
+ball(g,-1.27,1.32,.095,.095,SKIN,.32,0,.5); // pergelangan menyatu telapak
+// telapak pipih menghadap kamera + garis telapak tipis
+ball(g,-1.30,1.50,.175,.195,SKIN,.34,0,.5);
+line(g,[[-1.40,1.44,.52],[-1.31,1.48,.54],[-1.21,1.45,.52]],.012,.52,0xb98a5e);
+line(g,[[-1.38,1.36,.52],[-1.30,1.40,.54],[-1.23,1.37,.52]],.012,.52,0xb98a5e);
+// 4 jari proporsional melengkung natural (tengah terpanjang), ibu jari menyamping
+finger(g,[[-1.415,1.62,.36],[-1.445,1.74,.37],[-1.435,1.845,.37]],.032);
+finger(g,[[-1.345,1.66,.37],[-1.355,1.80,.38],[-1.345,1.915,.38]],.034);
+finger(g,[[-1.270,1.67,.37],[-1.265,1.82,.38],[-1.250,1.945,.38]],.034);
+finger(g,[[-1.200,1.64,.36],[-1.180,1.77,.37],[-1.155,1.875,.37]],.032);
+finger(g,[[-1.445,1.42,.36],[-1.545,1.47,.37],[-1.605,1.56,.37]],.036);
+// lengan kanan ke karung: bahu->siku->pergelangan di atas leher karung
+tube(g,[[.58,.34,.10],[.82,.12,.16],[.94,-.14,.26]],.125);
+ball(g,.94,-.14,.115,.115,SKIN,.28,0,.5); // siku
+tube(g,[[.94,-.14,.28],[.99,-.30,.40],[1.01,-.42,.52]],.105);
 // badan proporsional: bahu, dada, pinggang sedikit, kaos jatuh rapi
 const prof=[[.01,-1.26],[.60,-1.24],[.76,-1.02],[.72,-.55],[.76,-.08],[.72,.34],[.58,.60],[.32,.74],[.01,.78]];
 const pts=prof.map(q=>new THREE.Vector2(q[0],q[1]));
 const bo=mesh(g,new THREE.LatheGeometry(pts,44),MB(INK),0,-.015,-.03);bo.scale.set(1.02,1,.58);
 const bd=mesh(g,new THREE.LatheGeometry(pts,44),M(ORANGE,.42),0,0,0);bd.scale.set(1,1,.62);
 // lengan kaos pendek rapi
-ball(g,-.64,.34,.24,.28,ORANGE,.12,.45,.45);ball(g,.64,.34,.24,.28,ORANGE,.12,-.45,.45);
+ball(g,-.64,.34,.27,.31,ORANGE,.14,.45,.45);ball(g,.64,.34,.27,.31,ORANGE,.14,-.45,.45);
+line(g,[[-.84,.52,.34],[-.72,.30,.40],[-.62,.12,.36]],.020,.38,0xb83a00);
+line(g,[[.84,.52,.34],[.72,.30,.40],[.62,.12,.36]],.020,.38,0xb83a00);
 // kerah + garis hem halus senada gelap (bukan putus-putus putih)
 const collar=mesh(g,new THREE.TorusGeometry(.32,.06,12,40),M(0xc23e00,.5),0,.70,.28);
 collar.rotation.x=Math.PI/2.25;collar.scale.set(1,.62,1);
@@ -88,7 +109,13 @@ l2.font='700 44px Arial';l2.fillText('5 kg',160,168);
 const label=new THREE.Mesh(new THREE.PlaneGeometry(.72,.50),
  new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(lc),transparent:true}));
 label.position.set(0,-.05,.345);sack.add(label);
-ball(g,1.04,-.52,.16,.16,SKIN,.52,0,.5); // tangan menggenggam leher karung
+// tangan MENGGENGGAM leher karung: punggung tangan di atas simpul, 4 jari melingkari depan menekan, ibu jari sisi kiri
+ball(g,1.03,-.43,.155,.125,SKIN,.62,-.15,.5); // punggung tangan/pergelangan
+[[-.115,.00],[-.040,.035],[.035,.035],[.110,.00]].forEach((o,i)=>{
+ const fx=1.05+o[0];
+ finger(g,[[fx,-.44+o[1],.70],[fx+.015,-.565,.76],[fx+.005,-.665,.68]],.033);});
+finger(g,[[.905,-.47,.62],[.855,-.56,.66],[.875,-.66,.60]],.036); // ibu jari sisi lain
+line(g,[[.95,-.50,.80],[1.05,-.53,.82],[1.15,-.50,.80]],.010,.80,0xb98a5e); // garis tekanan genggaman
 // kepala bola putih kertas
 const cy=1.52,rx=1.02,ry=.94;
 ball(g,-rx-.02,cy-.05,.14,.19,FACE,-.02);ball(g,rx+.02,cy-.05,.14,.19,FACE,-.02);
