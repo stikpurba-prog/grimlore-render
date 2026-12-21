@@ -1,4 +1,4 @@
-// Render Mas Joko pupuk kompos v2 mentah tanpa VO (gaya pepaya) via GitHub Actions (aturan 49+54+57).
+// Render Mas Joko pupuk kompos v2b mentah tanpa VO (gaya pepaya) via GitHub Actions (aturan 49+54+57).
 // Workflow terkunci 1012 frame/20fps: chunk 0..1012 dipetakan ke 1800 frame
 // (60 dtk x 30fps) full 540x960; parent mux setpts=PTS/1.5 -r 30 -> 60 dtk.
 // HTML Astra: window.pausePreview ada (dicek grep), render.mjs memanggil
@@ -30,4 +30,4 @@ for (let f = START; f < END; f++) {
   if (f % 240 === 0) console.log('frame', f);
 }
 await browser.close();
-console.log('DONE joko kompos v2', END - START, 'frames errors=', errors);
+console.log('DONE joko kompos v2b', END - START, 'frames errors=', errors);
