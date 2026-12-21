@@ -19,7 +19,7 @@ page.on('pageerror', e => { errors++; console.log('[pageerror]', e.message); });
 page.on('console', m => { if (m.type() === 'error') console.log('[console]', m.text()); });
 await page.goto('file://' + path.join(here, 'scene-truksayur.html'), { waitUntil: 'load', timeout: 120000 });
 await page.waitForFunction('window.ready===true', { timeout: 120000 });
-await page.evaluate(() => { if (window.pausePreview) window.pausePreview(); });
+await page.evaluate(() => { if (window.pausePreview) window.pausePreview(); if (window.pauseEpisode) window.pauseEpisode(); });
 console.log('READY errors=', errors, 'frames', START, END);
 for (let f = START; f < END; f++) {
   await page.evaluate((t) => window.renderFrame(t), f / 30);
