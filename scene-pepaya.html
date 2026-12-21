@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
-<title>Animasi Wojak Salto v1</title>
+<title>Animasi Wojak Salto v2</title>
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff6e5}canvas{display:block}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script></head>
 <body><script>
@@ -54,31 +54,38 @@ const g=new THREE.Group();g.scale.setScalar(2.55);g.position.y=.05;squashG.add(g
  for(let i=0;i<3;i++){const yy=-2.05-i*.07;
   limb(g,sx-.12,yy,sx+.12,yy-.045,.016,0xfff2cf,.30);limb(g,sx+.12,yy,sx-.12,yy-.045,.016,0xfff2cf,.30);}
 });
-// v3 TANGAN natural: lengan membulat berotot, siku, telapak+jari melengkung, genggaman karung
+// v2 TANGAN BERGERAK: rig lengan terpisah bahu-siku-pergelangan, pose mengikuti fase salto
 function tube(p,pts,r,color=SKIN,z=.3){const v=pts.map(q=>new THREE.Vector3(q[0],q[1],q[2]!==undefined?q[2]:z));
  const m=mesh(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v),24,r,12),M(color,.5),0,0,0);return m;}
 function finger(p,pts,r=.034){tube(p,pts,r,SKIN,.36);
  const t=pts[pts.length-1];ball(p,t[0],t[1],r*1.05,r*1.05,SKIN,t[2]!==undefined?t[2]:.36,0,.5);
  const m=pts[1];ball(p,m[0],m[1],r*1.12,r*1.12,SKIN,m[2]!==undefined?m[2]:.36,0,.5);}
-// lengan kiri melambai: bahu->siku->pergelangan, otot membulat
-tube(g,[[-.58,.34,.10],[-.88,.52,.12],[-1.08,.74,.16]],.125);
-ball(g,-1.08,.74,.115,.115,SKIN,.18,0,.5); // siku
-tube(g,[[-1.08,.74,.18],[-1.20,1.02,.24],[-1.27,1.30,.30]],.105);
-ball(g,-1.27,1.32,.095,.095,SKIN,.32,0,.5); // pergelangan menyatu telapak
-// telapak pipih menghadap kamera + garis telapak tipis
-ball(g,-1.30,1.50,.175,.195,SKIN,.34,0,.5);
-line(g,[[-1.40,1.44,.52],[-1.31,1.48,.54],[-1.21,1.45,.52]],.012,.52,0xb98a5e);
-line(g,[[-1.38,1.36,.52],[-1.30,1.40,.54],[-1.23,1.37,.52]],.012,.52,0xb98a5e);
-// 4 jari proporsional melengkung natural (tengah terpanjang), ibu jari menyamping
-finger(g,[[-1.415,1.62,.36],[-1.445,1.74,.37],[-1.435,1.845,.37]],.032);
-finger(g,[[-1.345,1.66,.37],[-1.355,1.80,.38],[-1.345,1.915,.38]],.034);
-finger(g,[[-1.270,1.67,.37],[-1.265,1.82,.38],[-1.250,1.945,.38]],.034);
-finger(g,[[-1.200,1.64,.36],[-1.180,1.77,.37],[-1.155,1.875,.37]],.032);
-finger(g,[[-1.445,1.42,.36],[-1.545,1.47,.37],[-1.605,1.56,.37]],.036);
-// lengan kanan ke karung: bahu->siku->pergelangan di atas leher karung
-tube(g,[[.58,.34,.10],[.82,.12,.16],[.94,-.14,.26]],.125);
-ball(g,.94,-.14,.115,.115,SKIN,.28,0,.5); // siku
-tube(g,[[.94,-.14,.28],[.99,-.30,.40],[1.01,-.42,.52]],.105);
+// segmen lengan membulat dari titik sendi ke arah -Y lokal (diputar sendi bahu/siku)
+function seg(p,len,r1,r2){const m=mesh(p,new THREE.CylinderGeometry(r2,r1,len,18),M(SKIN,.5),0,-len/2,0);
+ ball(p,0,-len*.45,r1*1.12,r1*1.5,SKIN,0,0,.5);return m;}
+function makeArm(side){ // side -1 kiri, +1 kanan
+ const sh=new THREE.Group();sh.position.set(side*.58,.34,.16);g.add(sh);
+ seg(sh,.52,.125,.105);
+ const el=new THREE.Group();el.position.set(0,-.52,0);sh.add(el);
+ ball(el,0,0,.115,.115,SKIN,0,0,.5); // siku
+ seg(el,.48,.105,.085);
+ const wr=new THREE.Group();wr.position.set(0,-.48,.04);el.add(wr);
+ ball(wr,0,0,.09,.09,SKIN,0,0,.5); // pergelangan
+ return {sh,el,wr};}
+const armL=makeArm(-1),armR=makeArm(1);
+// tangan kiri terbuka: telapak pipih + jari melengkung natural searah lengan (-Y lokal)
+ball(armL.wr,0,-.13,.165,.185,SKIN,.05,0,.5);
+line(armL.wr,[[-.09,-.08,.20],[0,-.12,.22],[.09,-.08,.20]],.011,.20,0xb98a5e);
+line(armL.wr,[[-.07,-.19,.20],[0,-.22,.22],[.07,-.19,.20]],.011,.20,0xb98a5e);
+[[-.115,.30],[-.04,.36],[.04,.38],[.115,.32]].forEach(o=>{
+ finger(armL.wr,[[o[0],-.27,.10],[o[0]*1.15,-.27-o[1]*.55,.11],[o[0]*1.05,-.27-o[1],.10]],.031);});
+finger(armL.wr,[[-.14,-.06,.10],[-.23,-.14,.11],[-.27,-.25,.10]],.034); // ibu jari
+// tangan kanan MENGGENGGAM leher karung: punggung tangan + jari melingkari menekan
+ball(armR.wr,0,-.05,.15,.12,SKIN,.16,-.1,.5);
+[[-.105],[ -.035],[.035],[.105]].forEach(o=>{
+ finger(armR.wr,[[o[0],-.10,.30],[o[0]+.012,-.21,.36],[o[0],-.30,.27]],.032);});
+finger(armR.wr,[[-.14,-.06,.22],[-.20,-.15,.25],[-.18,-.25,.18]],.035); // ibu jari sisi lain
+line(armR.wr,[[-.09,-.14,.40],[0,-.17,.42],[.09,-.14,.40]],.010,.40,0xb98a5e);
 // badan proporsional: bahu, dada, pinggang sedikit, kaos jatuh rapi
 const prof=[[.01,-1.26],[.60,-1.24],[.76,-1.02],[.72,-.55],[.76,-.08],[.72,.34],[.58,.60],[.32,.74],[.01,.78]];
 const pts=prof.map(q=>new THREE.Vector2(q[0],q[1]));
@@ -118,13 +125,6 @@ l2.font='700 44px Arial';l2.fillText('5 kg',160,168);
 const label=new THREE.Mesh(new THREE.PlaneGeometry(.72,.50),
  new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(lc),transparent:true}));
 label.position.set(0,-.05,.345);sack.add(label);
-// tangan MENGGENGGAM leher karung: punggung tangan di atas simpul, 4 jari melingkari depan menekan, ibu jari sisi kiri
-ball(g,1.03,-.43,.155,.125,SKIN,.62,-.15,.5); // punggung tangan/pergelangan
-[[-.115,.00],[-.040,.035],[.035,.035],[.110,.00]].forEach((o,i)=>{
- const fx=1.05+o[0];
- finger(g,[[fx,-.44+o[1],.70],[fx+.015,-.565,.76],[fx+.005,-.665,.68]],.033);});
-finger(g,[[.905,-.47,.62],[.855,-.56,.66],[.875,-.66,.60]],.036); // ibu jari sisi lain
-line(g,[[.95,-.50,.80],[1.05,-.53,.82],[1.15,-.50,.80]],.010,.80,0xb98a5e); // garis tekanan genggaman
 // kepala bola putih kertas
 const cy=1.52,rx=1.02,ry=.94;
 ball(g,-rx-.02,cy-.05,.14,.19,FACE,-.02);ball(g,rx+.02,cy-.05,.14,.19,FACE,-.02);
@@ -147,6 +147,30 @@ line(g,[[-.32,cy-.40],[-.02,cy-.50],[.40,cy-.35]],.040,.64);
 line(g,[[.37,cy-.44],[.48,cy-.37]],.024,.64);
 line(g,[[-.60,cy-.23],[-.51,cy-.31]],.020,.60);
 line(g,[[-.50,cy-.60],[-.23,cy-.71],[.06,cy-.73],[.35,cy-.65],[.54,cy-.52]],.024,.58);
+
+// pose tangan per fase salto: [waktu, bahuL,sikuL, bahuR,sikuR] (radian, 0=lengan turun)
+const POSES=[
+ [0.00,-0.35,-0.25, 0.35, 0.20],   // berdiri santai
+ [0.55,-1.05,-0.35, 1.05, 0.35],   // jongkok: tangan ayun ke belakang bawah
+ [0.80,-2.95,-0.15, 2.95, 0.15],   // lompat: ayun kuat ke atas lewati kepala
+ [1.18,-0.60, 1.70, 0.60,-1.70],   // tuck: tangan memeluk lutut/menarik kaki, karung nempel badan
+ [1.62,-1.60,-0.10, 1.60, 0.10],   // membuka: rentang samping keseimbangan
+ [1.95,-0.75,-0.45, 0.75, 0.45],   // mendarat: tangan depan bawah
+ [2.30,-0.55,-0.30, 0.55, 0.30],   // jongkok mendarat
+ [2.55,-2.75,-0.20, 2.75, 0.20],   // berdiri merayakan, tangan terangkat
+ [3.00,-0.35,-0.25, 0.35, 0.20]];  // turun santai = awal loop
+function poseAt(ph){let i=0;while(i<POSES.length-2&&ph>POSES[i+1][0])i++;
+ const a=POSES[i],b=POSES[i+1];let u=clamp01((ph-a[0])/(b[0]-a[0]));u=u*u*(3-2*u);
+ return [1,2,3,4].map(k=>a[k]+(b[k]-a[k])*u);}
+function applyArms(ph){const p=poseAt(ph);
+ armL.sh.rotation.z=p[0];armL.el.rotation.z=p[1];
+ armR.sh.rotation.z=p[2];armR.el.rotation.z=p[3];
+ armR.wr.rotation.z=-(p[2]+p[3]); // genggaman tetap menghadap bawah, karung tidak lepas
+ // posisi karung mengikuti genggaman tangan kanan (FK bahu-siku-pergelangan)
+ const ex=.58+Math.sin(p[2])*.52,ey=.34-Math.cos(p[2])*.52;
+ const wx=ex+Math.sin(p[2]+p[3])*.48,wy=ey-Math.cos(p[2]+p[3])*.48;
+ sack.position.set(wx+.03,wy-.72,.40);
+ sack.rotation.z=-.05+Math.sin(ph*2.1)*.04;}
 let cur=0;
 const clamp01=v=>Math.max(0,Math.min(1,v));
 const easeIO=v=>v<.5?2*v*v:1-Math.pow(-2*v+2,2)/2;
@@ -158,7 +182,7 @@ window.renderFrame=function(t){cur=t||0;const tt=((cur%6)+6)%6;const ph=tt%3; //
    const tuck=Math.sin(u*Math.PI);sy=1-.14*tuck;sx=1-.08*tuck;} // salto belakang 360, badan menekuk
  else if(ph<2.35){const u=(ph-1.95)/.40;const d=Math.sin(u*Math.PI);sy=1-.17*d;sx=1+.11*d;} // mendarat jongkok lembut
  else{const u=(ph-2.35)/.65;sy=1+.035*Math.sin(u*Math.PI*2);sx=1-.02*Math.sin(u*Math.PI*2);} // berdiri senyum, napas
- flipG.position.y=jump-6.0*(1-sy)*.92;flipG.rotation.z=rot;squashG.scale.set(sx,sy,1);
+ applyArms(ph);flipG.position.y=jump-6.0*(1-sy)*.92;flipG.rotation.z=rot;squashG.scale.set(sx,sy,1);
  const hgt=clamp01(jump/2.35);gshadow.scale.set(3.6*(1-.45*hgt),.62*(1-.4*hgt),1);
  gshadow.material.opacity=.30-.16*hgt;
  cam.zoom=1+.10*hgt+.03*Math.sin(tt/6*Math.PI*2);cam.position.y=jump*.38;cam.updateProjectionMatrix();cam.lookAt(0,cam.position.y,0);

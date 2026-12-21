@@ -1,4 +1,4 @@
-// Render animasi Wojak salto v1 (6 dtk loop, 2 salto) via GitHub Actions (aturan 49+54+57+59).
+// Render animasi Wojak salto v2 tangan bergerak (6 dtk loop, 2 salto) via GitHub Actions (aturan 49+54+57+59).
 // Workflow terkunci 1012 frame/20fps: chunk 0..1012 dipetakan ke 180 frame
 // (6 dtk x 30fps) full 540x960; parent mux setpts=PTS/1.5 -r 30 -> 6 dtk.
 // window.pausePreview ada di HTML (dicek grep), render.mjs memanggil
