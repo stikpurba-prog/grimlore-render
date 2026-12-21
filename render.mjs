@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE cuci mobil investor Alterna v1 full 15 adegan video', END - START, 'frames errors=', errors);
+console.log('DONE cuci mobil investor Alterna v2 karakter aktif visual pas narasi full 15 adegan video', END - START, 'frames errors=', errors);
