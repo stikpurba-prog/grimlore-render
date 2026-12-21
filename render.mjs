@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE cuci mobil Alterna v4 kamera Dinamis Viral low-angle whip-pan Dutch tilt full 15 adegan video', END - START, 'frames errors=', errors);
+console.log('DONE cuci mobil Alterna v5 kamera Dinamis Viral gerak natural mulut ngomong full 15 adegan video', END - START, 'frames errors=', errors);
