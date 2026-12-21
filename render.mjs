@@ -6,7 +6,7 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = process.argv[4] || 'frames';
 const rawStart = parseInt(process.argv[5] || '0'), rawEnd = parseInt(process.argv[6] || '1012');
-const TOTAL = 3094;
+const TOTAL = 150;
 const START = Math.round(rawStart * TOTAL / 1012), END = Math.round(rawEnd * TOTAL / 1012);
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, headless: true,
