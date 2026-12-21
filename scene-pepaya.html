@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Character Sheet</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #faf5e9; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; width: min(100vw, 56.25vh); height: min(100vh, 177.77778vw); }
+</style>
+</head>
+<body>
+<canvas id="sheet" width="540" height="960"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  "use strict";
+  window.ready = false;
+  const W = 540, H = 960, PI = Math.PI, TAU = PI * 2;
+  const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("sheet"), antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W,H,false);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setClearColor(0xfaf5e9,1);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xfaf5e9);
+  const camera = new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,1,3000);
+  camera.position.set(270,480,1250);
+  camera.lookAt(270,480,0);
+  function material(color,roughness=.53,metalness=0) { return new THREE.MeshStandardMaterial({ color, roughness, metalness }); }
+  const skin = material(0xfff3df,.47), skinLight = material(0xfff7e9,.45), earInner = material(0xf3b39a,.64), blush = material(0xf7b6a0,.66);
+  const hair = material(0x20202b,.35), hairDark = material(0x151620,.40), hairSoft = material(0x292936,.37);
+  const ink = material(0x27202a,.56), eye = material(0x201e28,.27), white = material(0xfffdf7,.32), mouth = material(0x512632,.65), tongue = material(0xf18482,.54);
+  const orange = material(0xff791c,.48), orangeEdge = material(0xe95416,.52), orangeLite = material(0xff9b39,.47), navy = material(0x233d64,.58), navyDeep = material(0x192e50,.58);
+  const teal = material(0x11bcaa,.47), tealEdge = material(0x078c86,.52), tealLight = material(0x4dd8c3,.45), tan = material(0xc88e59,.61), tanDeep = material(0xa76a40,.61), tanLight = material(0xdca671,.58);
+  const shoeWhite = material(0xfff9ec,.44), sole = material(0xe7dfd0,.55), sock = material(0xfff8e9,.72), hairTie = material(0xff9b32,.43);
+  const sphereGeo = new THREE.SphereGeometry(1,40,28);
+  function group(parent,x=0,y=0,z=0) { const g = new THREE.Group(); parent.add(g); g.position.set(x,y,z); return g; }
+  function mesh(parent,geometry,mat,x=0,y=0,z=0) { const m = new THREE.Mesh(geometry,mat); m.position.set(x,y,z); parent.add(m); return m; }
+  function ball(parent,mat,x,y,z,rx,ry,rz) { const m = mesh(parent,sphereGeo,mat,x,y,z); m.scale.set(rx,ry,rz); return m; }
+  function clamp(x,a,b) { return Math.max(a,Math.min(b,x)); }
+  function smoothstep(a,b,t) { t=clamp((t-a)/(b-a),0,1); return t*t*(3-2*t); }
+  function geometry(vertices,indices) { const geo = new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3)); geo.setIndex(indices); geo.computeVertexNormals(); return geo; }
+  function sweep(parent,points,radii,mat,options={}) {
+    const pts = points.map(p => Array.isArray(p) ? V(...p) : p.clone());
+    const path = new THREE.CatmullRomCurve3(pts,false,"catmullrom",.48);
+    const steps = options.steps || Math.max(20,(pts.length-1)*10);
+    const sides = options.sides || 16;
+    const frames = path.computeFrenetFrames(steps,false);
+    const verts=[], idx=[];
+    const radial = typeof radii==="number" ? () => radii : typeof radii==="function" ? radii : t => { const k=t*(radii.length-1); const i=Math.min(radii.length-2,Math.floor(k)); const f=k-i; return radii[i]*(1-f)+radii[i+1]*f; };
+    for(let i=0;i<=steps;i++) {
+      const t=i/steps, p=path.getPointAt(t), r=radial(t);
+      let n=frames.normals[i], b=frames.binormals[i];
+      if(options.flat) { const tangent=path.getTangentAt(t); n=V(-tangent.y,tangent.x,0).normalize(); if(n.lengthSq()<.01) n=V(1,0,0); b=V().crossVectors(tangent,n).normalize(); }
+      for(let j=0;j<sides;j++) { const a=TAU*j/sides; const q=p.clone().addScaledVector(n,Math.cos(a)*r).addScaledVector(b,Math.sin(a)*r*(options.depth || 1)); verts.push(q.x,q.y,q.z); }
+    }
+    for(let i=0;i<steps;i++) for(let j=0;j<sides;j++) { const a=i*sides+j, b=i*sides+(j+1)%sides, c=(i+1)*sides+j, d=(i+1)*sides+(j+1)%sides; idx.push(a,b,c,b,d,c); }
+    const first=verts.length/3, p0=path.getPointAt(0), p1=path.getPointAt(1);
+    verts.push(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z);
+    for(let j=0;j<sides;j++) { const k=(j+1)%sides; idx.push(first,k,j); idx.push(first+1,steps*sides+j,steps*sides+k); }
+    const result=mesh(parent,geometry(verts,idx),mat);
+    if(options.caps) for(const t of [0,1]) { const p=path.getPointAt(t), r=radial(t); ball(parent,mat,p.x,p.y,p.z,r,r,r); }
+    return result;
+  }
+  function profile(parent,rows,mat,segments=56) {
+    const verts=[],idx=[];
+    const curves=[0,1,2,3,4].map(k=>new THREE.CatmullRomCurve3(rows.map((r,i)=>V(i,r[k] || 0,0)),false,"catmullrom",.45));
+    const count=(rows.length-1)*6;
+    for(let i=0;i<=count;i++) {
+      const t=i/count, v=curves.map(c=>c.getPoint(t).y);
+      const y=v[0], rx=Math.max(.01,v[1]), rz=Math.max(.01,v[2]), cx=v[3], cz=v[4];
+      for(let j=0;j<segments;j++) { const a=TAU*j/segments; verts.push(cx+Math.sin(a)*rx,y,cz+Math.cos(a)*rz); }
+    }
+    for(let i=0;i<count;i++) for(let j=0;j<segments;j++) { const a=i*segments+j, b=i*segments+(j+1)%segments, c=(i+1)*segments+j, d=(i+1)*segments+(j+1)%segments; idx.push(a,b,c,b,d,c); }
+    return mesh(parent,geometry(verts,idx),mat);
+  }
+  function ovalRing(parent,mat,x,y,z,rx,rz,radius) {
+    const points=[];
+    for(let i=0;i<64;i++) { const a=TAU*i/64; points.push(V(x+rx*Math.sin(a),y,z+rz*Math.cos(a))); }
+    const curve=new THREE.CatmullRomCurve3(points,true);
+    return mesh(parent,new THREE.TubeGeometry(curve,80,radius,10,true),mat);
+  }
+  scene.add(new THREE.HemisphereLight(0xfffaf0,0xffe5cd,1.05));
+  const key=new THREE.DirectionalLight(0xfff2dc,1.04); key.position.set(-450,850,720); scene.add(key);
+  const fill=new THREE.DirectionalLight(0xe3f6ff,.42); fill.position.set(500,240,450); scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xfff1dd,.76); rim.position.set(130,600,-480); scene.add(rim);
+  const shadowCanvas=document.createElement("canvas"); shadowCanvas.width=256; shadowCanvas.height=256;
+  const ctx=shadowCanvas.getContext("2d");
+  const grad=ctx.createRadialGradient(128,128,0,128,128,128);
+  grad.addColorStop(0,"rgba(255,255,255,1)"); grad.addColorStop(.3,"rgba(255,255,255,.72)"); grad.addColorStop(.62,"rgba(255,255,255,.28)"); grad.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,256,256);
+  const shadowTexture=new THREE.CanvasTexture(shadowCanvas);
+  function shadow(parent,x,y,z,w,h,opacity) {
+    const mat=new THREE.MeshBasicMaterial({ map:shadowTexture, color:0x8c6340, transparent:true, opacity, depthWrite:false });
+    const m=mesh(parent,new THREE.PlaneGeometry(w,h),mat,x,y,z); m.renderOrder=-5; return m;
+  }
+  const RX=85, RY=92, RZ=80;
+  function faceZ(x,y) { return RZ*Math.sqrt(Math.max(.015, 1-(x*x)/(RX*RX)-(y*y)/(RY*RY))); }
+  function hairCap(parent,female) {
+    const verts=[],idx=[], rows=38, cols=88;
+    for(let i=0;i<=rows;i++) {
+      const u=i/rows;
+      for(let j=0;j<cols;j++) {
+        const a=TAU*j/cols, front=Math.cos(a), side=Math.sin(a);
+        const backFactor=1-smoothstep(-.20,.72,front);
+        let edge=1.095+1.11*backFactor;
+        edge+=.12*Math.abs(side);
+        if(!female) edge+=.065*side;
+        if(female) edge-=.06*front;
+        const theta=.0001+(edge-.0001)*u, s=Math.sin(theta);
+        verts.push((RX+5.7)*s*Math.sin(a), (RY+7.5)*Math.cos(theta)+2, (RZ+6.5)*s*Math.cos(a)-1);
+      }
+    }
+    for(let i=0;i<rows;i++) for(let j=0;j<cols;j++) { const a=i*cols+j, b=i*cols+(j+1)%cols, c=(i+1)*cols+j, d=(i+1)*cols+(j+1)%cols; idx.push(a,c,b,b,c,d); }
+    const cap=mesh(parent,geometry(verts,idx),hair);
+    cap.material.side=THREE.DoubleSide;
+    return cap;
+  }
+  function lock(parent,points,widths,mat=hair,depth=.68) { return sweep(parent,points,widths,mat,{ flat:true, depth, sides:22, steps:48 }); }
+  function maleHair(parent) {
+    hairCap(parent,false);
+    for(const s of [-1,1]) { const side=ball(parent,hairDark,s*76,17,15,12,35,25); side.rotation.z=s*.09; }
+    lock(parent,[[36,71,31],[15,85,35],[-14,88,32],[-43,78,29],[-68,57,24],[-81,33,15]],[3,17,21,20,14,1],hair,.85);
+    lock(parent,[[34,66,47],[18,69,59],[-8,64,67],[-34,56,66],[-58,43,57],[-75,24,36]],[2,13,17,16,11,.7],hair,.82);
+    lock(parent,[[31,64,52],[15,59,65],[-7,53,72],[-27,50,70],[-47,50,62],[-64,42,50]],[1,7,10,10,7,.4],hairSoft,.67);
+    lock(parent,[[35,67,45],[48,66,46],[64,55,39],[78,34,28],[79,13,24]],[1,13,16,12,1],hair,.78);
+    lock(parent,[[39,72,35],[57,68,34],[72,53,28],[83,35,14]],[1,9,12,.5],hairSoft,.65);
+    lock(parent,[[-51,78,18],[-33,94,16],[-7,101,10],[16,98,7],[30,91,9]],[.3,7,9,6,.4],hair,.78);
+  }
+  function femaleHair(parent) {
+    const pony=group(parent,0,0,-3);
+    lock(pony,[[63,65,-21],[88,63,-34],[107,45,-38],[115,16,-38],[112,-14,-35],[104,-42,-32],[110,-66,-29],[124,-75,-26]],[9,20,25,24,19,14,8,.3],hairDark,.95);
+    lock(pony,[[76,67,-29],[98,59,-31],[115,39,-30],[120,12,-28],[113,-17,-24],[110,-42,-21]],[1,12,13,11,7,.3],hair,.72);
+    ball(parent,hairTie,76,63,-25,15,14,17);
+    hairCap(parent,true);
+    for(const s of [-1,1]) { const side=ball(parent,hairDark,s*76,15,13,12,34,24); side.rotation.z=s*.08; }
+    lock(parent,[[-8,83,36],[-27,78,45],[-48,64,47],[-65,43,44],[-76,21,32],[-78,4,25]],[1,12,15,12,8,.5],hair,.79);
+    lock(parent,[[-12,78,45],[8,79,49],[29,73,51],[52,60,48],[69,39,39],[77,16,26]],[1,12,16,14,10,.5],hair,.8);
+    lock(parent,[[-8,74,50],[12,70,58],[33,65,59],[51,54,52],[65,40,43]],[.5,6,8,6,.4],hairSoft,.58);
+    lock(parent,[[-69,39,32],[-78,21,29],[-78,1,25],[-73,-16,20]],[1,6,5,.4],hair,.64);
+    lock(parent,[[68,42,34],[77,19,28],[77,-1,25],[72,-15,22]],[1,6,5,.4],hair,.64);
+    return pony;
+  }
+  function faceLine(parent,coords,radius,mat=ink,lift=2) {
+    const pts=coords.map(p=>[p[0],p[1],faceZ(p[0],p[1])+lift]);
+    return sweep(parent,pts,radius,mat,{ steps:28, sides:12, caps:typeof radius==="number" });
+  }
+  function faceOval(parent,mat,x,y,rx,ry,depth=2,lift=1.7) {
+    const o=ball(parent,mat,x,y,faceZ(x,y)+lift,rx,ry,depth);
+    const normal=V(x/(RX*RX), y/(RY*RY), faceZ(x,y)/(RZ*RZ)).normalize();
+    o.quaternion.setFromUnitVectors(V(0,0,1),normal);
+    return o;
+  }
+  function facePatch(parent,mat,halfWidth,top,bottom,lift=2.3,cx=0) {
+    const verts=[],idx=[], nx=36, ny=8;
+    for(let i=0;i<=nx;i++) {
+      const t=i/nx, u=t*2-1, x=cx+u*halfWidth;
+      for(let j=0;j<=ny;j++) { const a=j/ny; const y=bottom(u)*(1-a)+top(u)*a; verts.push(x,y,faceZ(x,y)+lift); }
+    }
+    for(let i=0;i<nx;i++) for(let j=0;j<ny;j++) { const a=i*(ny+1)+j, b=a+ny+1; idx.push(a,b,a+1,b,b+1,a+1); }
+    const obj=mesh(parent,geometry(verts,idx),mat);
+    obj.material.side=THREE.DoubleSide;
+    return obj;
+  }
+  function addBrow(parent,x,y,tilt,arch=3,width=22,thick=3.9) {
+    const coords=[];
+    for(let i=0;i<=6;i++) { const u=i/3-1; coords.push([x+u*width/2, y+tilt*u+arch*(1-u*u)]); }
+    faceLine(parent,coords, t=>thick*(.48+.52*Math.pow(Math.sin(PI*t),.5)), ink,2.9);
+  }
+  function smile(parent,wide=false) {
+    if(!wide) { faceLine(parent,[[-15,-27],[-9,-31],[0,-33],[9,-31],[15,-26]],2.7,mouth,3.1); return; }
+    facePatch(parent,mouth,29, u=>-22+4.5*u*u, u=>-22+4.5*u*u-26*Math.sqrt(Math.max(0,1-u*u)), 2.5);
+    facePatch(parent,white,25, u=>-23.5+3.6*u*u, u=>-23.5+3.6*u*u-10.5*Math.pow(Math.max(0,1-u*u),.56), 3.6);
+    facePatch(parent,tongue,14, u=>-40-2.2*u*u, u=>-46+3.8*u*u, 3.5);
+  }
+  function makeHead(parent,female=false,expression="neutral") {
+    const root=group(parent), head=group(root), eyes=[];
+    for(const s of [-1,1]) { ball(head,skin,s*82,-9,-1,13,17,12); ball(head,earInner,s*86,-9,6,6.3,9.5,4); }
+    ball(head,skinLight,0,0,0,RX,RY,RZ);
+    let pony=null;
+    if(female) pony=femaleHair(head); else maleHair(head);
+    for(const s of [-1,1]) faceOval(head,blush,s*47,-20,10,4.6,1.1,.8);
+    const surprised=expression==="surprised", happy=expression==="happy", confused=expression==="confused", sad=expression==="sad";
+    for(const s of [-1,1]) {
+      let x=s*29, y=-2;
+      if(sad) y=-6;
+      if(confused && s===1) y=1;
+      if(happy) {
+        faceLine(head,[[x-10,-3],[x-6,2],[x,4],[x+6,2],[x+10,-3]],3.45,eye,3.1);
+      } else if(surprised) {
+        faceOval(head,white,x,y,14.6,17.8,4,2.5);
+        const pupil=faceOval(head,eye,x,y,8.6,11.9,4.2,5.4);
+        eyes.push({obj:pupil,sy:pupil.scale.y});
+        faceOval(head,white,x-2.8,y+4.5,2.7,3.1,1.4,10.2);
+      } else {
+        const rx=female?7.6:7.9, ry=sad?10.3:12.5;
+        const pupil=faceOval(head,eye,x,y,rx,ry,4.5,2.9);
+        eyes.push({obj:pupil,sy:pupil.scale.y});
+        const glint=faceOval(head,white,x-2.1,y+4.1,2.15,2.55,1.3,7.2);
+        eyes.push({obj:glint,sy:glint.scale.y});
+        if(female) faceLine(head,[[x+s*4,y+7],[x+s*8,y+9],[x+s*11,y+12]],[2.2,1.8,.35],ink,3.2);
+      }
+    }
+    if(surprised) { addBrow(head,-30,29,-1.5,5,25,3.7); addBrow(head,30,29,1.5,5,25,3.7); }
+    else if(confused) { addBrow(head,-29,14,-5,1.6,25,4.1); addBrow(head,29,29,-3,4.4,25,4.1); }
+    else if(sad) { addBrow(head,-29,17,6.2,1.6,25,3.9); addBrow(head,29,17,-6.2,1.6,25,3.9); }
+    else if(happy) { addBrow(head,-29,21,1,4.2,23,3.8); addBrow(head,29,21,-1,4.2,23,3.8); }
+    else if(female) { addBrow(head,-29,20,1.8,3.3,24,3.15); addBrow(head,29,22,1.4,3.5,24,3.15); }
+    else { addBrow(head,-29,20,1.1,2.8,23,3.8); addBrow(head,29,20,-1.1,2.8,23,3.8); }
+    ball(head,skin,0,-13,79,4.6,3.7,4.1);
+    if(happy) smile(head,true);
+    else if(surprised) { faceOval(head,mouth,0,-34,12,16,3.1,2.6); faceOval(head,tongue,0,-42,6,3.1,1.3,6); }
+    else if(confused) faceLine(head,[[-12,-32],[-5,-29],[2,-32],[9,-34],[16,-30]],2.8,mouth,3.3);
+    else if(sad) faceLine(head,[[-15,-39],[-9,-34],[0,-31],[9,-34],[15,-39]],2.8,mouth,3.3);
+    else if(expression==="friendly") smile(head,false);
+    else if(expression==="confident") faceLine(head,[[-14,-28],[-8,-31],[0,-32],[10,-28],[16,-23]],2.75,mouth,3.2);
+    else faceLine(head,[[-11,-31],[-4,-32],[4,-32],[11,-31]],2.65,mouth,3);
+    return {root,head,eyes,pony};
+  }
+  function makeWaveHand(parent) {
+    const g=group(parent);
+    ball(g,skin,0,8,0,12.4,16.3,9.5);
+    const fingers=[[-8,17,-12,28,3.65],[-3,20,-5,34,3.9],[3.5,20,3.8,35,3.9],[9,17,12,29,3.6]];
+    for(const f of fingers) sweep(g,[[f[0],f[1]-3,1],[(f[0]+f[2])/2,(f[1]+f[3])/2,1.5],[f[2],f[3],1]],f[4],skin,{caps:true,steps:12,sides:12});
+    sweep(g,[[8,5,3],[14,10,4],[18,16,3]],4.65,skin,{caps:true,steps:14,sides:12});
+    return g;
+  }
+  function relaxedHand(parent,x,y,z,side) { const g=group(parent,x,y,z); ball(g,skin,0,0,0,11,16,10); ball(g,skin,-side*7,3,6,5.3,9,5.5); g.rotation.z=side*.12; return g; }
+  function hipHand(parent,x,y,z,side) { const g=group(parent,x,y,z); g.rotation.z=-side*.36; ball(g,skin,0,0,0,11,15,10); ball(g,skin,-side*7,5,4,5.6,9,5.5); return g; }
+  function shoe(parent,x,z,side,female) {
+    const g=group(parent,x,0,z); g.rotation.y=side*.12;
+    ball(g,sole,0,7,7,24,7.4,34);
+    ball(g,shoeWhite,0,12,7,23.7,10.3,33.5);
+    ball(g,female?teal:navy,0,19,3,22,15.5,29);
+    ball(g,shoeWhite,0,17,20,21.4,11.2,22);
+    ball(g,female?tealEdge:orange,0,23,-10,19,10,17);
+    for(let i=0;i<2;i++) { const lace=ball(g,shoeWhite,0,29-i*2.4,8+i*7,12,2.1,2.7); lace.rotation.y=.05*side; }
+    return g;
+  }
+  function makeLegs(parent,female) {
+    for(const side of [-1,1]) {
+      const x=side*(female?31:29), ankle=side*(female?37:34);
+      if(female) {
+        const leg=group(parent);
+        profile(leg,[[27,1,1,ankle,0],[29,14,15,ankle,0],[34,17,17,ankle,0],[42,17.5,17.4,ankle,0],[70,16,17,side*35,0],[103,17.5,19,side*33,0],[120,19.2,20,side*31,1],[152,20.4,22,side*29,0],[186,24,25,side*27,0],[211,25,26,side*25,0],[224,20,23,side*24,0],[229,1,1,side*24,0]],tan);
+        ovalRing(leg,tanLight,ankle,37,0,17.1,17.2,2.7);
+        sweep(leg,[[side*48,192,5],[side*49,155,6],[side*49,115,5],[side*49,72,4],[side*52,45,3]],1.15,tanDeep,{caps:true,steps:42,sides:8});
+      } else {
+        sweep(parent,[[side*26,184,0],[side*28,141,0],[side*30,104,1],[side*32,66,0],[ankle,29,1]],[13,12.7,11.8,11,10.5],skin,{caps:true,steps:42,sides:22});
+        profile(parent,[[27,1,1,ankle,0],[29,12,12,ankle,0],[39,12.5,12.5,ankle,0],[54,12.8,13,side*33,0],[58,13,13,side*33,0],[60,11,11,side*33,0],[60.5,1,1,side*33,0]],sock);
+        ovalRing(parent,orange,side*33,53,0,12.8,13,1.6);
+        profile(parent,[[146,1,1,x,0],[148,22,23,x,0],[152,24,25,x,0],[167,24.8,26,side*28,0],[193,26,27,side*26,0],[210,24,27,side*24,0],[221,17,19,side*23,0],[223,1,1,side*23,0]],navy);
+        ovalRing(parent,navyDeep,x,153,0,24,25,2.1);
+      }
+      shoe(parent,ankle,1,side,female);
+    }
+    profile(parent,[[180,1,1,0,0],[186,33,25,0,0],[197,46,33,0,0],[215,48,34,0,0],[229,43,31,0,0],[232,1,1,0,0]],female?tan:navy);
+  }
+  function torso(parent,female) {
+    const shirt=female?teal:orange, edge=female?tealEdge:orangeEdge;
+    ball(parent,skin,0,359,0,20,29,19);
+    profile(parent,[[208,1,1,0,0],[209,40,31,0,0],[213,50,37,0,0],[223,54,39,0,0],[249,55,40,0,1],[278,52,39,0,1],[309,49,36,0,0],[329,47,34,0,0],[342,39,29,0,0],[350,25,23,0,0],[353,15,15,0,0],[354,1,1,0,0]],shirt);
+    ovalRing(parent,edge,0,217,0,51.7,37.8,2.2);
+    const collar=ovalRing(parent,edge,0,346,0,24,21,4); collar.rotation.x=.16;
+    const trim=ovalRing(parent,female?tealLight:orangeLite,0,347,0,21,19,1.8); trim.rotation.x=.16;
+  }
+  function sleeve(parent,points,female) {
+    const shirt=female?teal:orange, edge=female?tealEdge:orangeEdge;
+    sweep(parent,points,[20,21.5,19,17],shirt,{steps:26,sides:24});
+    const p=V(...points[points.length-1]), prev=V(...points[points.length-2]);
+    const dir=p.clone().sub(prev).normalize();
+    const cuff=mesh(parent,new THREE.TorusGeometry(16.8,2.25,12,36),edge,p.x,p.y,p.z);
+    cuff.quaternion.setFromUnitVectors(V(0,0,1),dir);
+  }
+  function maleArms(parent) {
+    sweep(parent,[[-44,320,0],[-65,304,4],[-83,292,9],[-99,298,13]],[12,11,10,10],skin,{caps:true,steps:30,sides:20});
+    sleeve(parent,[[-38,327,0],[-49,322,1],[-61,312,3],[-70,304,5]],false);
+    const wave=group(parent,-99,298,13);
+    sweep(wave,[[0,0,0],[-8,15,2],[-12,37,5],[-13,57,7],[-12,71,8]],[10,9.4,8.8,8.4,8.1],skin,{caps:true,steps:36,sides:20});
+    const hand=makeWaveHand(wave); hand.position.set(-12,72,8); hand.rotation.z=.12;
+    sweep(parent,[[42,321,-2],[59,304,0],[68,276,4],[70,247,9],[70,220,13],[67,194,16]],[12,11,10,9.3,8.8,8.6],skin,{caps:true,steps:42,sides:20});
+    sleeve(parent,[[38,327,-2],[47,320,-1],[56,307,0],[62,293,2]],false);
+    relaxedHand(parent,67,184,17,1);
+    return wave;
+  }
+  function femaleArms(parent) {
+    for(const s of [-1,1]) {
+      sweep(parent,[[s*43,321,0],[s*61,307,4],[s*82,287,10],[s*92,270,16],[s*88,259,23],[s*73,246,31],[s*57,238,38]],[11.5,10.8,10,9.7,9.4,8.7,8.5],skin,{caps:true,steps:52,sides:20});
+      sleeve(parent,[[s*37,327,0],[s*48,322,0],[s*61,311,4],[s*71,300,7]],true);
+      hipHand(parent,s*53,237,40,s);
+    }
+  }
+  function character(x,female) {
+    const floor=265;
+    const root=group(scene,x,floor,0);
+    shadow(scene,x+6,floor+1,-110,195,31,.20);
+    shadow(scene,x-32,floor+1,-90,84,18,.24);
+    shadow(scene,x+35,floor+1,-90,84,18,.24);
+    const body=group(root);
+    body.rotation.y=female?-.20:.20;
+    makeLegs(body,female);
+    torso(body,female);
+    let wave=null;
+    if(female) femaleArms(body); else wave=maleArms(body);
+    const head=makeHead(body,female,female?"confident":"friendly");
+    head.root.position.set(0,439,2);
+    head.root.rotation.y=female?-.06:.045;
+    head.root.rotation.z=female?-.032:.025;
+    return { root,body,head,wave, baseHeadZ:head.root.rotation.z, baseHeadY:head.root.rotation.y, female };
+  }
+  const boy=character(143,false);
+  const girl=character(382,true);
+  const expressionNames=["neutral","happy","surprised","confused","sad"];
+  const expressionHeads=[];
+  for(let i=0;i<5;i++) {
+    const cx=54+i*108;
+    const holder=group(scene,cx,119,20);
+    holder.scale.setScalar(.505);
+    const study=makeHead(holder,false,expressionNames[i]);
+    if(i===0) study.root.rotation.y=.025;
+    if(i===1) { study.root.rotation.z=.055; study.root.rotation.x=-.025; }
+    if(i===2) study.root.rotation.x=-.055;
+    if(i===3) { study.root.rotation.z=-.145; study.root.rotation.y=-.065; }
+    if(i===4) { study.root.rotation.x=.30; study.root.rotation.z=-.055; study.root.position.y=-5; }
+    shadow(scene,cx,57,-100,80,10,.105);
+    expressionHeads.push(study);
+  }
+  function blinkFactor(t,period,offset) {
+    const phase=((t+offset)%period+period)%period;
+    const center=period*.76, distance=Math.abs(phase-center);
+    if(distance>.105) return 1;
+    return .075+.925*smoothstep(0,.105,distance);
+  }
+  function updateCharacter(c,t) {
+    const phase=c.female?1.4:0;
+    const breath=Math.sin(t*1.8+phase);
+    c.head.root.position.y=439+breath*.75;
+    c.head.root.rotation.z=c.baseHeadZ+Math.sin(t*1.12+phase)*.008;
+    c.head.root.rotation.y=c.baseHeadY+Math.sin(t*.83+phase)*.012;
+    const blink=blinkFactor(t,c.female?4.15:3.65,c.female?.85:0);
+    for(const e of c.head.eyes) e.obj.scale.y=e.sy*blink;
+    if(c.wave) { c.wave.rotation.z=.027+.108*Math.sin(t*3.9)+.025*Math.sin(t*7.8); c.wave.rotation.x=-.035+.025*Math.sin(t*3.9); }
+    if(c.head.pony) c.head.pony.rotation.z=.009*Math.sin(t*1.8+phase);
+  }
+  window.renderFrame=function(t=0) {
+    t=Number.isFinite(Number(t))?Number(t):0;
+    updateCharacter(boy,t);
+    updateCharacter(girl,t);
+    renderer.render(scene,camera);
+    return renderer.domElement;
+  };
+  let previewRunning=true, animationId=0, previewTime=0, startTime=performance.now();
+  function preview(now) {
+    if(!previewRunning) return;
+    previewTime=(now-startTime)/1000;
+    window.renderFrame(previewTime);
+    animationId=requestAnimationFrame(preview);
+  }
+  window.pausePreview=function() { previewRunning=false; cancelAnimationFrame(animationId); };
+  window.resumePreview=function() {
+    if(previewRunning) return;
+    previewRunning=true;
+    startTime=performance.now()-previewTime*1000;
+    animationId=requestAnimationFrame(preview);
+  };
+  window.renderFrame(0);
+  window.ready=true;
+  startTime=performance.now();
+  animationId=requestAnimationFrame(preview);
+})();
+</script>
+</body>
+</html>
