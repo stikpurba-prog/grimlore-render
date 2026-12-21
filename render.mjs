@@ -1,6 +1,5 @@
-// Render animasi Wojak bicara lip-sync VO Puck 10.6 dtk via GitHub Actions (aturan 49+54+57+59).
-// Workflow terkunci 1012 frame/20fps: chunk 0..1012 dipetakan ke 318 frame
-// (10.6 dtk x 30fps) full 540x960; parent mux setpts=PTS/1.5 -r 30 -> 6 dtk.
+// Render still stok karakter Wojak v1 still via GitHub Actions (aturan 49+54+56+57+59, tanpa Astra).
+// Workflow terkunci 1012 frame: chunk dipetakan ke 1 frame still full 540x960.
 // window.pausePreview ada di HTML (dicek grep), render.mjs memanggil
 // pausePreview DAN pauseEpisode bila ada.
 import puppeteer from 'puppeteer-core';
@@ -8,7 +7,7 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = process.argv[4] || 'frames';
 const rawStart = parseInt(process.argv[5] || '0'), rawEnd = parseInt(process.argv[6] || '1012');
-const START = Math.round(rawStart * 318 / 1012), END = Math.round(rawEnd * 318 / 1012);
+const START = Math.round(rawStart * 1 / 1012), END = Math.round(rawEnd * 1 / 1012);
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
@@ -24,9 +23,8 @@ await page.waitForFunction('window.ready===true', { timeout: 120000 });
 await page.evaluate(() => { if (window.pausePreview) window.pausePreview(); if (window.pauseEpisode) window.pauseEpisode(); });
 console.log('READY errors=', errors, 'frames', START, END);
 for (let f = START; f < END; f++) {
-  await page.evaluate((t) => window.renderFrame(t), f / 30);
+  await page.evaluate((t) => window.renderFrame(t), 0);
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
-  if (f % 60 === 0) console.log('frame', f);
 }
 await browser.close();
-console.log('DONE animasi wojak bicara v1', END - START, 'frames errors=', errors);
+console.log('DONE stok karakter Wojak v1 still', END - START, 'frames errors=', errors);
