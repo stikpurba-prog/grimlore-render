@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE karakter wajah v3 enam bentuk wajah unik 15 detik 450 frame errors=', errors);
+console.log('DONE karakter badan v4 delapan badan pakaian tanpa topi wanita rambut panjang 15 detik 450 frame errors=', errors);
