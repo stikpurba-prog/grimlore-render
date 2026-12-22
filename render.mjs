@@ -6,7 +6,7 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = process.argv[4] || 'frames';
 const rawStart = parseInt(process.argv[5] || '0'), rawEnd = parseInt(process.argv[6] || '1012');
-const TOTAL = 2101;
+const TOTAL = 1564;
 const START = Math.round(rawStart * TOTAL / 1012), END = Math.round(rawEnd * TOTAL / 1012);
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, headless: true,
@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE ayam udin v2 lokasi beda 2101 frame', errors);
+console.log('DONE kardus rian tanpa potongan 1564 frame', errors);
