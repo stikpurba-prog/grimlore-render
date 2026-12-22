@@ -20,7 +20,7 @@ const CAST=[
  {nama:'AGUNG', warna:'#c93a2e', tanda:'kacamata',rambut:'#14100e',detail:'kerah'}
 ];
 function rambutBelakang(c,x,hy,s,yaw){
- const w=74*s,top=hy-58*s,bot=hy+185*s,shift=Math.sin(yaw)*16*s;
+ const w=74*s,top=hy-58*s,bot=hy+212*s,shift=Math.sin(yaw)*16*s;
  g.beginPath();
  g.moveTo(x-w+shift,hy+30*s);
  g.quadraticCurveTo(x-w-6*s+shift,top,x+shift,top-4*s);
@@ -43,9 +43,9 @@ function drawChar(c,x,groundY,s,expr,yaw,pose,walk){
  const side=Math.sin(yaw),front=Math.cos(yaw);
  const bob=pose==='jalan'?Math.abs(Math.sin(walk))*5*s:0;
  const gy=groundY-bob;
- const headR=62*s,hy=gy-272*s;
+ const headR=62*s,hy=gy-308*s;
  const bw=66*s*(0.94+0.06*Math.abs(front));
- const bTop=hy+34*s,bBot=gy-72*s;
+ const bTop=hy+34*s,bBot=gy-108*s;
  ell(x,groundY+8*s,72*s,13*s,'rgba(30,60,40,.25)');
  const wanita=(c.tanda==='rambut'||c.tanda==='kuncir'||c.tanda==='gelombang');
  if(wanita)rambutBelakang(c,x,hy,s,yaw);
@@ -53,8 +53,12 @@ function drawChar(c,x,groundY,s,expr,yaw,pose,walk){
  const legCol=shade(c.warna,-.45);
  [[-26,step,pose==='jalan'?Math.max(0,Math.cos(walk))*10*s:0],[26,-step,pose==='jalan'?Math.max(0,-Math.cos(walk))*10*s:0]].forEach(L=>{
    const hx=x+L[0]*s*(0.55+0.45*Math.abs(front)),fx=hx+L[1]*(0.4+0.6*Math.abs(side))+side*8*s,fy=gy-L[2];
-   line(hx,bBot-26*s,fx,fy-12*s,21*s,legCol);
-   ell(fx+side*7*s,fy-6*s,19*s,10*s,'#fffaf2',3.5*s);
+   line(hx,bBot-30*s,fx,fy-14*s,22*s,INK);
+   line(hx,bBot-30*s,fx,fy-14*s,16*s,legCol);
+   line(fx,fy-26*s,fx,fy-15*s,17*s,shade(c.warna,-.62)); // hem celana
+   ell(fx+side*7*s,fy-6*s,20*s,10*s,'#fffaf2',3.5*s);
+   line(fx-12*s+side*7*s,fy-3*s,fx+18*s+side*7*s,fy-3*s,3*s,c.warna); // sol sepatu
+   line(fx-4*s+side*7*s,fy-11*s,fx+6*s+side*7*s,fy-11*s,2.5*s,INK); // tali
  });
  const armSwing=pose==='jalan'?Math.sin(walk)*18*s:0;
  // v2: lengan NEMPEL badan — bahu masuk ke dalam torso, dua segmen
@@ -65,38 +69,92 @@ function drawChar(c,x,groundY,s,expr,yaw,pose,walk){
    const col=gelap?shade(c.warna,-.18):c.warna;
    const sx=x+sisi*(bw-20*s),sy=bTop+36*s; // bahu di DALAM badan
    let ex,ey,hx,hy2;
-   if(angkat==='wave'){ex=x+sisi*(bw+16*s);ey=sy-30*s;hx=ex+sisi*8*s;hy2=sy-98*s;}
-   else if(angkat==='tunjuk'){ex=x+sisi*(bw+26*s);ey=sy+30*s;hx=x+sisi*(bw+76*s);hy2=sy+16*s;}
-   else if(angkat==='kaget'){ex=x+sisi*(bw+22*s);ey=sy+14*s;hx=x+sisi*(bw+34*s);hy2=sy-52*s;}
-   else{ex=x+sisi*(bw+3*s)+ayun*0.5;ey=sy+60*s;hx=x+sisi*(bw-3*s)+ayun;hy2=sy+112*s;}
+   if(angkat==='wave'){ex=x+sisi*(bw+18*s);ey=sy-46*s;hx=ex+sisi*10*s;hy2=sy-134*s;}
+   else if(angkat==='tunjuk'){ex=x+sisi*(bw+30*s);ey=sy+38*s;hx=x+sisi*(bw+92*s);hy2=sy+20*s;}
+   else if(angkat==='kaget'){ex=x+sisi*(bw+26*s);ey=sy+18*s;hx=x+sisi*(bw+42*s);hy2=sy-76*s;}
+   else{ex=x+sisi*(bw+4*s)+ayun*0.5;ey=sy+80*s;hx=x+sisi*(bw-4*s)+ayun;hy2=sy+150*s;}
    // outline dulu (lebih tebal), lalu isi warna di atasnya: satu kesatuan
    line(sx,sy,ex,ey,35*s,INK);line(ex,ey,hx,hy2,32*s,INK);
    line(sx,sy,ex,ey,26*s,col);line(ex,ey,hx,hy2,23*s,col);
    ell(sx,sy,17*s,17*s,col);            // bonggol bahu menyatu torso
    ell(ex,ey,13*s,13*s,col);            // siku
+   line(lerp(ex,hx,.78),lerp(ey,hy2,.78),lerp(ex,hx,.9),lerp(ey,hy2,.9),25*s,shade(c.warna,-.3)); // manset
    ell(hx,hy2,15*s,15*s,WHITE,4*s);     // tangan menempel ujung lengan bawah
  }
- g.beginPath();
- g.moveTo(x-bw+14*s,bTop);
- g.quadraticCurveTo(x-bw,bTop+52*s,x-bw+4*s,bBot-44*s);
- g.quadraticCurveTo(x-bw+8*s,bBot,x,bBot);
- g.quadraticCurveTo(x+bw-8*s,bBot,x+bw-4*s,bBot-44*s);
- g.quadraticCurveTo(x+bw,bTop+52*s,x+bw-14*s,bTop);
- g.quadraticCurveTo(x,bTop-20*s,x-bw+14*s,bTop);g.closePath();
+ function torsoPath(){
+  g.beginPath();
+  g.moveTo(x-bw+14*s,bTop);
+  g.quadraticCurveTo(x-bw,bTop+52*s,x-bw+4*s,bBot-44*s);
+  g.quadraticCurveTo(x-bw+8*s,bBot,x,bBot);
+  g.quadraticCurveTo(x+bw-8*s,bBot,x+bw-4*s,bBot-44*s);
+  g.quadraticCurveTo(x+bw,bTop+52*s,x+bw-14*s,bTop);
+  g.quadraticCurveTo(x,bTop-20*s,x-bw+14*s,bTop);g.closePath();
+ }
+ torsoPath();
  const gr=g.createLinearGradient(x-bw,0,x+bw,0);
  gr.addColorStop(0,shade(c.warna,.14));gr.addColorStop(.55,c.warna);gr.addColorStop(1,shade(c.warna,-.16));
- g.fillStyle=gr;g.fill();g.lineWidth=5*s;g.strokeStyle=INK;g.stroke();
+ g.fillStyle=gr;g.fill();
+ // --- detail baju ter-clip di torso: pola, lipatan, sabuk, hem ---
+ g.save();torsoPath();g.clip();
+ const aksen={pita:'#ffd7e6',garis:'#fff3c9',sabuk:'#f2c230',saku:'#fff3c9',syal:'#f2c230',kerah:'#fff3c9'}[c.detail];
+ // pola per tokoh
+ if(c.detail==='pita'){g.fillStyle='rgba(255,255,255,.5)';
+   for(let r=0;r<5;r++)for(let q=0;q<5;q++)ell(x-bw+18*s+q*27*s+(r%2)*13*s,bTop+34*s+r*28*s,4.5*s,4.5*s,'rgba(255,255,255,.55)');}
+ if(c.detail==='garis'){for(let r=0;r<3;r++)curve(x-bw,bTop+52*s+r*30*s,x,bTop+66*s+r*30*s,x+bw,bTop+52*s+r*30*s,7*s,'rgba(255,243,201,.75)');}
+ if(c.detail==='sabuk'){g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=5*s;
+   for(let q=-3;q<4;q++){g.beginPath();g.moveTo(x+q*26*s,bTop);g.lineTo(x+q*26*s+34*s,bBot);g.stroke();}}
+ if(c.detail==='saku'){g.strokeStyle='rgba(122,58,10,.4)';g.lineWidth=4*s;
+   for(let q=-2;q<3;q++){g.beginPath();g.moveTo(x+q*30*s,bTop);g.lineTo(x+q*30*s,bBot);g.stroke();}
+   for(let r=0;r<5;r++){g.beginPath();g.moveTo(x-bw,bTop+22*s+r*30*s);g.lineTo(x+bw,bTop+22*s+r*30*s);g.stroke();}}
+ if(c.detail==='syal'){for(let r=0;r<4;r++)curve(x-bw,bTop+48*s+r*28*s,x-bw/2,bTop+34*s+r*28*s,x,bTop+48*s+r*28*s,5*s,'rgba(255,255,255,.45)'),
+   curve(x,bTop+48*s+r*28*s,x+bw/2,bTop+62*s+r*28*s,x+bw,bTop+48*s+r*28*s,5*s,'rgba(255,255,255,.45)');}
+ if(c.detail==='kerah'){g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=4*s;
+   for(let q=-3;q<4;q++){if(q===0)continue;g.beginPath();g.moveTo(x+q*20*s,bTop);g.lineTo(x+q*20*s,bBot);g.stroke();}}
+ // lipatan kain vertikal gelap+terang mengikuti volume
+ [-0.62,-0.3,0.3,0.62].forEach(k=>{
+   curve(x+k*bw,bTop+30*s,x+k*bw*1.04,(bTop+bBot)/2,x+k*bw*0.96,bBot-14*s,4*s,'rgba(0,0,0,.18)');
+   curve(x+k*bw+5*s,bTop+34*s,x+k*bw*1.04+5*s,(bTop+bBot)/2,x+k*bw*0.96+5*s,bBot-16*s,3*s,'rgba(255,255,255,.22)');});
+ // sabuk melingkar (terlihat depan/samping/belakang) + hem bawah
+ const beltY=bTop+104*s;
+ g.fillStyle=c.detail==='sabuk'?'#f2c230':shade(c.warna,-.38);g.fillRect(x-bw,beltY,bw*2,15*s);
+ g.fillStyle=shade(c.warna,-.3);g.fillRect(x-bw,bBot-16*s,bw*2,16*s);
+ line(x-bw,bBot-16*s,x+bw,bBot-16*s,3*s,aksen);
+ g.restore();
+ torsoPath();g.lineWidth=5*s;g.strokeStyle=INK;g.stroke();
  if(front>-0.25){const a=clamp(front+0.25,0,1);g.save();g.globalAlpha=a;
-   if(c.detail==='garis')curve(x-bw+16*s,bTop+72*s,x,bTop+88*s,x+bw-16*s,bTop+72*s,10*s,'#fff3c9');
-   if(c.detail==='sabuk'){line(x-bw+8*s,bTop+96*s,x+bw-8*s,bTop+96*s,13*s,'#f2c230');ell(x,bTop+96*s,12*s,12*s,'#fff3c9',3*s);}
-   if(c.detail==='saku'){g.fillStyle=shade(c.warna,-.2);g.fillRect(x+8*s,bTop+66*s,34*s,30*s);g.lineWidth=3.5*s;g.strokeStyle=INK;g.strokeRect(x+8*s,bTop+66*s,34*s,30*s);}
-   if(c.detail==='kerah'){g.beginPath();g.moveTo(x-30*s,bTop+2*s);g.lineTo(x,bTop+40*s);g.lineTo(x+30*s,bTop+2*s);g.closePath();g.fillStyle='#fff3c9';g.fill();g.lineWidth=3.5*s;g.strokeStyle=INK;g.stroke();}
+   const cx=x+side*14*s;
+   // kerah: V untuk kemeja, bulat untuk dress/kaos
+   if(c.detail==='garis'||c.detail==='kerah'||c.detail==='saku'){
+     g.beginPath();g.moveTo(cx-32*s,bTop+2*s);g.lineTo(cx,bTop+42*s);g.lineTo(cx+32*s,bTop+2*s);
+     g.lineTo(cx+20*s,bTop+2*s);g.lineTo(cx,bTop+28*s);g.lineTo(cx-20*s,bTop+2*s);g.closePath();
+     g.fillStyle=aksen;g.fill();g.lineWidth=3.5*s;g.strokeStyle=INK;g.stroke();
+   }else{
+     g.beginPath();g.ellipse(cx,bTop+6*s,30*s,15*s,0,0,Math.PI);g.closePath();
+     g.fillStyle=aksen;g.fill();g.lineWidth=3.5*s;g.strokeStyle=INK;g.stroke();
+   }
+   // placket + kancing
+   line(cx,bTop+34*s,cx,beltY,4*s,'rgba(0,0,0,.28)');
+   for(let i=0;i<3;i++)ell(cx,bTop+48*s+i*20*s,5*s,5*s,aksen,2.5*s);
+   // saku dada + saku bawah berflap
+   [[cx+22*s,bTop+58*s,30,26],[cx-52*s,beltY+24*s,32,26]].forEach(pk=>{
+     g.fillStyle=shade(c.warna,-.18);g.fillRect(pk[0],pk[1],pk[2]*s,pk[3]*s);
+     g.lineWidth=3.5*s;g.strokeStyle=INK;g.strokeRect(pk[0],pk[1],pk[2]*s,pk[3]*s);
+     g.fillStyle=aksen;g.fillRect(pk[0],pk[1],pk[2]*s,8*s);g.strokeRect(pk[0],pk[1],pk[2]*s,8*s);
+     ell(pk[0]+pk[2]*s/2,pk[1]+4*s,3.5*s,3.5*s,INK);});
+   // gesper sabuk
+   g.fillStyle='#fff3c9';g.fillRect(cx-13*s,beltY+1*s,26*s,13*s);
+   g.lineWidth=3.5*s;g.strokeStyle=INK;g.strokeRect(cx-13*s,beltY+1*s,26*s,13*s);
+   ell(cx,beltY+7.5*s,4*s,4*s,INK);
    if(c.detail==='pita')curve(x-bw+14*s,bBot-30*s,x,bBot-16*s,x+bw-14*s,bBot-30*s,9*s,'#ffd7e6');
    g.restore();}
+ if(front<-0.25){ // punggung: jahitan tengah + belikat
+   line(x,bTop+18*s,x,bBot-18*s,4*s,'rgba(0,0,0,.3)');
+   curve(x-38*s,bTop+44*s,x,bTop+62*s,x+38*s,bTop+44*s,4*s,'rgba(0,0,0,.22)');}
  if(c.detail==='syal'){
    g.beginPath();g.ellipse(x,bTop+8*s,bw*0.82,20*s,0,0,7);g.fillStyle='#f2c230';g.fill();g.lineWidth=4*s;g.strokeStyle=INK;g.stroke();
    g.beginPath();g.moveTo(x+18*s,bTop+18*s);g.lineTo(x+40*s,bTop+18*s);g.lineTo(x+34*s,bTop+86*s);g.lineTo(x+14*s,bTop+80*s);g.closePath();
-   g.fillStyle='#f2c230';g.fill();g.stroke();}
+   g.fillStyle='#f2c230';g.fill();g.stroke();
+   line(x+18*s,bTop+78*s,x+34*s,bTop+84*s,3*s,INK);line(x+20*s,bTop+70*s,x+36*s,bTop+76*s,3*s,INK);}
  lengan(-1,pose==='wave'?'wave':pose==='kaget'?'kaget':'diam',-armSwing,true);
  lengan(1,pose==='tunjuk'?'tunjuk':pose==='kaget'?'kaget':'diam',armSwing,false);
  const hx=x+side*10*s;
@@ -175,7 +233,7 @@ function renderFrame(t){
  if(t<3){
    txt('KARAKTER GAYA STRIP',270,66,37,INK);
    txt('kepala putih besar - badan kapsul - tanda besar',270,100,19,'#5a3a4a');
-   txt('tanpa topi - rambut panjang - tangan nempel badan',270,126,19,'#5a3a4a');
+   txt('kaki tangan panjang - baju detail - tangan nempel',270,126,19,'#5a3a4a');
    CAST.forEach((c,i)=>{const col=i%3,row=(i/3)|0,x=96+col*174,y=470+row*372;
      drawChar(c,x,y,0.82,'senang',0,i%2?'wave':'diam',0);
      txt(c.nama,x,y+42,24,c.warna);});
@@ -203,7 +261,7 @@ function renderFrame(t){
    txt('SATU WARNA = SATU TOKOH',270,120,33,INK);
    CAST.forEach((c,i)=>{const col=i%3,row=(i/3)|0,x=96+col*174,y=500+row*360;
      const ph=((t*1.4+i)|0)%3;
-     drawChar(c,x,y,0.84,i%2?'senang':'biasa',Math.sin(t*0.9+i)*0.22,ph===0?'wave':ph===1?'tunjuk':'diam',0);});
+     drawChar(c,x,y,0.84,i%2?'senang':'biasa',Math.sin(t*0.9+i)*0.22,ph===0?'wave':(ph===1&&col<2)?'tunjuk':'diam',0);});
    g.restore();
  }
  g.restore();
