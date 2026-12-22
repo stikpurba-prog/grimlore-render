@@ -1,4 +1,5 @@
-<!doctype html><meta charset=utf-8><style>body{margin:0}canvas{display:block}</style><canvas id=c width=540 height=960></canvas><script>const INK = "#241726";
+<!doctype html><meta charset=utf-8><style>body{margin:0}canvas{display:block}</style><canvas id=c width=540 height=960></canvas><script>
+const INK = "#241726";
 const SKIN = "#ffe2c2";
 const WHITE = "#ffffff";
 const MOUTH = "#5a1e28";
@@ -2451,6 +2452,9 @@ FACE.snore = { eye: ["dash", "dash"], brow: [0, -1], mouth: "o" };
 FACE.stubborn = { eye: ["lid", "lid"], brow: [4, -3], mouth: "frown" };
 FACE.squint = { eye: ["slit", "slit"], brow: [3, -2], mouth: "dash" };
 FACE.nervous = { eye: ["lid", "lid"], brow: [-3, 3], mouth: "frown" };
+FACE.takut = { eye: ["shock", "shock"], brow: [-6, 4], mouth: "wave" };
+FACE.semangat = { eye: ["shock", "shock"], brow: [-4, -4], mouth: "grin" };
+FACE.malu = { eye: ["happy", "happy"], brow: [-3, 2], mouth: "smile" };
 
 // ---------------- Roman-era cast (our own designs), built on the Pen / blob / face helpers above ----------------
 const STEEL = "#aeb6bf", BRASS = "#d9a845", LEATHER = "#7a4a2a";
@@ -2467,6 +2471,10 @@ const OUTFITS = {
   investor: { tunic: "#f4f1ea", skin: "#ecd0b6", hair: "#2b211c", moustache: "#2b211c", stout: true },
   pekerja: { tunic: "#2e7fb8", skin: "#c99067", cap: "#f2b705", apron: "#d8ecf5" },
   akuntan: { tunic: "#3f6a6f", skin: "#f5c9a0", hair: "#2b211c", apron: "#f4f1ea" },
+  // ciri kuat hasil otak-atik: kurir rantang
+  kurir: { tunic: "#f7b500", skin: "#ffe2c2", curly: "#5a3421", blush: true, hoodie: true, capBack: "#f26d21", bigEyes: true, fingers: true, bag: "#d2372f", pants: "#3b5b9a", shoes: "#e2453c" },
+  kurirTeal: { tunic: "#12a5a0", skin: "#f5c9a0", curly: "#2b211c", blush: true, hoodie: true, capBack: "#d2372f", bigEyes: true, fingers: true, bag: "#f7b500", pants: "#3b3f52", shoes: "#f4f1ea" },
+  kurirUngu: { tunic: "#8b5cf6", skin: "#c99067", curly: "#1e1714", blush: true, hoodie: true, capBack: "#12a5a0", bigEyes: true, fingers: true, bag: "#f26d21", pants: "#2e3a5c", shoes: "#f7b500" },
 };
 
 /** galea: iron bowl, brass brow band, cheek guards, transverse red crest */
@@ -2511,6 +2519,45 @@ const cobweb = (p, cx, cy, r, u) => {
   g.restore();
 };
 
+
+/** tangan berjari: telapak + jari fan sesuai pose */
+const handFingers = (p, hx, hy, dx, dy, pose, side, u, skin) => {
+  const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, px = -uy, py = ux;
+  p.ell(hx, hy, 7.5 * u, 7.5 * u, skin, 2.6 * u);
+  const fan = (n, len, spread, base = 0) => { for (let i = 0; i < n; i++) { const a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
+    const fx = ux * Math.cos(a) - uy * Math.sin(a), fy = ux * Math.sin(a) + uy * Math.cos(a);
+    const sx = hx + px * (i - (n - 1) / 2) * 3.4 * u, sy = hy + py * (i - (n - 1) / 2) * 3.4 * u;
+    p.stroke([[sx, sy], [sx + fx * len * u, sy + fy * len * u]], 3 * u, skin);
+    p.stroke([[sx, sy], [sx + fx * len * u, sy + fy * len * u]], 1.2 * u, INK); } };
+  if (pose === "point" || pose === "count") { fan(1, 17, 0); fan(3, 6, 1.1, side * 0.9); }
+  else if (pose === "thumb") { p.stroke([[hx, hy], [hx + side * 4 * u, hy - 16 * u]], 4.5 * u, skin); fan(3, 6, 0.9, side * 1.2); }
+  else if (pose === "wave" || pose === "up" || pose === "shrug" || pose === "reach") fan(5, 13, 1.5);
+  else if (pose === "clap" || pose === "hold" || pose === "cheek" || pose === "scratch" || pose === "ear") fan(4, 10, 1.1);
+  else fan(4, 9, 0.9);
+};
+/** rambut keriting: deretan lingkaran cokelat di tepi atas + sisi kepala */
+const curlyHair = (p, H, cx, hc, col, u) => {
+  const dark = mul(col, [0.72, 0.66, 0.7]), lite = mix(col, "#c98a5a", 0.45);
+  for (let i = 0; i <= 10; i++) { const a = Math.PI * (1.02 - i / 10 * 1.04);
+    const x = cx + Math.cos(a) * H.a * 0.96, y = hc - Math.sin(a) * H.b * 0.94 - 4 * u, r = (17 - Math.abs(i - 5) * 1.1) * u;
+    p.ell(x, y, r, r * 0.92, i % 2 ? col : dark, 2.6 * u);
+    p.ell(x - r * 0.3, y - r * 0.35, r * 0.32, r * 0.22, lite, 0); }
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++)
+    p.ell(cx + s * H.a * (0.97 - k * 0.05), hc - H.b * (0.42 - k * 0.3), 13 * u, 12 * u, k % 2 ? dark : col, 2.4 * u);
+};
+/** topi terbalik: dome + brim ke belakang + strap */
+const capBack = (p, H, cx, hc, col, light, thick, ow, u) => {
+  const bandY = hc - H.b * 0.52;
+  const brim = ellPts(cx - H.a * 0.95, bandY + 2 * u, 0.55 * H.a, 0.16 * H.b, 90, 270, 0, 24);
+  p.shadedFill(brim, mul(col, [0.8, 0.76, 0.8]), mul(col, [0.55, 0.52, 0.6]), light, H.a * 0.5, 0.3); p.poly(brim, null, ow * 0.8);
+  const dome = ellPts(cx, bandY, H.a * 0.88, H.b * 0.72, 180, 360, -6, 40);
+  p.shadedFill(dome, col, mul(col, [0.62, 0.6, 0.68]), light, H.a * 0.8, 0.4);
+  p.clip(dome, () => { for (const k of [-0.45, 0, 0.45]) p.stroke([[cx + k * H.a, bandY - H.b * 0.68], [cx + k * H.a * 1.25, bandY]], 2 * u, mul(col, [0.66, 0.62, 0.7])); });
+  p.poly(dome, null, ow * 0.9);
+  p.band([[cx - H.a * 0.88, bandY], [cx + H.a * 0.88, bandY]], mul(col, [0.72, 0.68, 0.74]), 6 * u, 1.6 * u, "round");
+  p.dot(cx, bandY - H.b * 0.72, 4.5 * u, mul(col, [0.7, 0.66, 0.72]));
+};
+
 /** front-facing Roman-era character. opts: expr, blink, look, facing, seed, L/R arm poses, tilt, headTilt, bob, nohelmet, light */
 const romanFront = (p, key, opts = {}) => {
   const O = typeof key === "string" ? OUTFITS[key] : key;
@@ -2521,7 +2568,7 @@ const romanFront = (p, key, opts = {}) => {
   const torsoL = O.stout ? 1.12 : 1.08, legsL = 1.38, sole = 975;
   const torsoBot = sole - legsL * HH - bob * HH, chin = torsoBot - torsoL * HH, hc = chin - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u, cx = 300;
-  const legCol = mix(O.tunic, INK, 0.62), armCol = mix(O.tunic, INK, 0.5);
+  const legCol = O.pants || mix(O.tunic, INK, 0.62), armCol = mix(O.tunic, INK, 0.5);
   const helmet = !!O.helmet && !nohelmet, old = O.helmet === "old";
   p.rot = null;
   // ---- cape behind everything ----
@@ -2531,11 +2578,14 @@ const romanFront = (p, key, opts = {}) => {
   }
   // ---- legs ----
   const dress = !!O.dress;
+  const stepping = opts.stepping || step;
   for (const side of [-1, 1]) {
-    const up = Math.max(0, Math.sin(Math.PI * 2 * (step + (side > 0 ? 0.5 : 0)))) * 30 * (step ? 1 : 0);
-    const hx = cx + side * 16 * u, fx = cx + side * 22 * u, fy = sole - 4 * u - up;
+    const ph2 = Math.PI * 2 * (step + (side > 0 ? 0.5 : 0));
+    const up = Math.max(0, Math.sin(ph2)) * 46 * (stepping ? 1 : 0);
+    const stride = Math.cos(ph2) * 30 * u * (stepping ? 1 : 0);
+    const hx = cx + side * 16 * u, fx = cx + side * 22 * u + stride, fy = sole - 4 * u - up;
     p.stroke(curve([hx, hipY], [(hx + fx) / 2 + side * 2 * u, (hipY + fy) / 2], [fx, fy]), 5.8 * u, legCol);
-    const sandal = O.helmet ? LEATHER : "#5a3b2a";
+    const sandal = O.shoes || (O.helmet ? LEATHER : "#5a3b2a");
     p.stroke([[fx - side * 3 * u, fy], [fx + side * 13 * u, fy + 0.5 * u]], 7.5 * u + 3, INK);
     p.stroke([[fx - side * 3 * u, fy], [fx + side * 13 * u, fy + 0.5 * u]], 7.5 * u, sandal);
     if (O.helmet) for (let k = 1; k <= 3; k++) p.stroke([[fx - 4 * u, fy - k * 0.07 * HH], [fx + 4 * u, fy - k * 0.07 * HH - 2 * u]], 2 * u, LEATHER);
@@ -2549,7 +2599,7 @@ const romanFront = (p, key, opts = {}) => {
     const s = S(side), X = (k) => tcx + side * (T.a * 1.1 + k * u);
     switch (pose) {
       case "spear": return { pts: [s, [X(6), s[1] + 0.42 * HH], [X(10), s[1] + 0.2 * HH]], front: false };
-      case "point": return { pts: [s, [X(28), s[1] - 0.02 * HH], [X(62), s[1] - 0.1 * HH]], front: false, finger: true };
+      case "point": return { pts: [s, [X(28), s[1] - 0.02 * HH], [X(62 + 9 * Math.cos(opts.wv || 0)), s[1] - 0.1 * HH + 13 * u * Math.sin(opts.wv || 0)]], front: false, finger: true };
       case "up": return { pts: [s, [X(14), s[1] - 0.3 * HH], [X(22), s[1] - 0.75 * HH]], front: false };
       case "wave": return { pts: [s, [X(16), s[1] - 0.2 * HH], [X(30 + 10 * Math.sin(opts.wv || 0)), s[1] - 0.62 * HH]], front: false };
       case "hip": return { pts: [s, [X(22), s[1] + 0.3 * HH], [tcx + side * T.a * 0.95, torsoBot - 0.3 * HH]], front: false };
@@ -2557,18 +2607,30 @@ const romanFront = (p, key, opts = {}) => {
       case "temple": return { pts: [s, [X(26), s[1] + 0.05 * HH], [cx + side * (H.a + 16 * u), hc - 0.1 * HH]], front: false, swirl: true };
       case "lift": return { pts: [s, [X(20), s[1] - 0.25 * HH], [X(4), s[1] - 0.82 * HH]], front: false };
       case "shield": return { pts: [s, [X(4), s[1] + 0.4 * HH], [tcx + side * 0.6 * T.a, torsoBot - 0.1 * HH]], front: true };
-      case "cross": return { pts: [s, [X(2), s[1] + 0.38 * HH], [tcx - side * 0.45 * T.a, s[1] + 0.32 * HH]], front: true };
-      case "reach": { const lf = (opts.lift || 0) * 0.62 * HH; return { pts: [s, [X(42), s[1] - 0.12 * HH - lf * 0.6], [X(82), s[1] - 0.5 * HH - lf]], front: false }; }
-      case "cheek": return { pts: [s, [X(16), s[1] + 0.05 * HH], [cx + side * (H.a + 2 * u), hc + 0.25 * H.b]], front: false };
-      case "thumb": return { pts: [s, [X(20), s[1] + 0.12 * HH], [X(44), s[1] - 0.12 * HH]], front: false, thumb: true };
+      case "cross": return { pts: [s, [X(2), s[1] + 0.38 * HH], [tcx - side * 0.45 * T.a, s[1] + 0.32 * HH + 10 * u * Math.sin(opts.wv || 0)]], front: true };
+      case "reach": { const lf = (opts.lift || 0) * 0.62 * HH; return { pts: [s, [X(42), s[1] - 0.12 * HH - lf * 0.6], [X(82 + 10 * Math.cos(opts.wv || 0)), s[1] - 0.5 * HH - lf + 14 * u * Math.sin(opts.wv || 0)]], front: false }; }
+      case "cheek": return { pts: [s, [X(16), s[1] + 0.05 * HH], [cx + side * (H.a + 2 * u) + 7 * u * Math.sin(opts.wv || 0), hc + 0.25 * H.b + 9 * u * Math.cos(opts.wv || 0)]], front: false };
+      case "thumb": return { pts: [s, [X(20), s[1] + 0.12 * HH], [X(44 + 7 * Math.cos(opts.wv || 0)), s[1] - 0.12 * HH + 12 * u * Math.sin(opts.wv || 0)]], front: false, thumb: true };
+      case "scratch": return { pts: [s, [X(30), s[1] - 0.55 * HH], [cx + side * (H.a * 0.55 + 8 * u * Math.sin(opts.wv || 0)), hc - H.b * 0.95]], front: false };
+      case "wipe": { const a = opts.wv || 0; return { pts: [s, [X(34), s[1] - 0.1 * HH], [X(58 + 16 * Math.cos(a)), s[1] - 0.28 * HH + 16 * u * Math.sin(a)]], front: true }; }
+      case "count": return { pts: [s, [X(26), s[1] + 0.18 * HH], [X(46), s[1] + (0.42 + 0.1 * Math.abs(Math.sin(opts.wv || 0))) * HH]], front: true, finger: true };
+      case "ear": return { pts: [s, [X(30), s[1] - 0.05 * HH], [cx + side * (H.a + 6 * u), hc + 0.05 * H.b + 7 * u * Math.sin(opts.wv || 0)]], front: false };
+      case "hold": return { pts: [s, [X(18), s[1] + 0.3 * HH], [tcx + side * 0.32 * T.a + 8 * u * Math.sin(opts.wv || 0), torsoBot - 0.55 * HH + 9 * u * Math.cos(opts.wv || 0)]], front: true };
+      case "spray": { const a = opts.wv || 0; return { pts: [s, [X(38), s[1] - 0.18 * HH], [X(74), s[1] - 0.34 * HH + 20 * u * Math.sin(a)]], front: false }; }
+      case "shrug": return { pts: [s, [X(30), s[1] + 0.28 * HH], [X(52), s[1] - 0.02 * HH + 6 * u * Math.sin(opts.wv || 0)]], front: false };
+      case "clap": { const a = Math.abs(Math.sin(opts.wv || 0)); return { pts: [s, [X(24), s[1] + 0.22 * HH], [tcx + side * (0.18 + 0.5 * a) * T.a, torsoBot - 0.62 * HH]], front: true }; }
+      case "write": { const a = opts.wv || 0; return { pts: [s, [X(20), s[1] + 0.32 * HH], [tcx + side * 0.3 * T.a + 10 * u * Math.sin(a), torsoBot - 0.42 * HH + 5 * u * Math.cos(a)]], front: true }; }
+      case "swing": return { pts: [s, [X(10), s[1] + 0.42 * HH], [X(6 + 26 * Math.sin((opts.wv || 0) + (side > 0 ? 0 : Math.PI))), chin + 1.0 * HH]], front: false };
+      case "nod2": return { pts: [s, [X(8), s[1] + 0.45 * HH], [X(3), chin + 1.04 * HH]], front: false };
       default: return { pts: [s, [X(4), s[1] + 0.48 * HH], [X(3), chin + 1.04 * HH]], front: false };
     }
   };
-  const arms = [arm(-1, L), arm(1, R)];
+  const arms = [arm(-1, L), arm(1, R)]; arms[0].pose = L; arms[0].side = -1; arms[1].pose = R; arms[1].side = 1;
   const drawArm = (a) => {
     p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u, armCol);
     const [hx, hy] = a.pts[2];
-    p.dot(hx, hy, 5.5 * u);
+    if (O.fingers) handFingers(p, hx, hy, hx - a.pts[1][0], hy - a.pts[1][1], a.pose, a.side, u, skin);
+    else p.dot(hx, hy, 5.5 * u);
     if (a.finger) { const dx = a.pts[2][0] - a.pts[1][0], dy = a.pts[2][1] - a.pts[1][1], l = Math.hypot(dx, dy); p.stroke([[hx, hy], [hx + dx / l * 14 * u, hy + dy / l * 14 * u]], 2.6 * u); }
     if (a.thumb) p.stroke([[hx, hy], [hx + Math.sign(hx - cx) * 6 * u, hy - 12 * u]], 2.6 * u);
   };
@@ -2581,6 +2643,12 @@ const romanFront = (p, key, opts = {}) => {
     if (web) cobweb(p, s1[0] - 2 * u, s1[1] + 60 * u, 70 * u, u);
   }
   for (const a of arms) if (!a.front) drawArm(a);
+  // tas punggung + hood lump di belakang leher
+  if (O.bag) { const bp2 = rrect(tcx - 1.45 * T.a, chin + 0.18 * HH, tcx - 0.55 * T.a, torsoBot - 0.05 * HH, 10 * u);
+    p.gradFill(bp2, O.bag, mul(O.bag, SH_CLOTH), light); p.inkRing(bp2, ow * 0.8, thick);
+    p.poly(rrect(tcx - 1.45 * T.a, chin + 0.18 * HH, tcx - 0.55 * T.a, chin + 0.48 * HH, 10 * u), mul(O.bag, [0.78, 0.74, 0.8]), 1.8 * u); }
+  if (O.hoodie) { const hd = ellPts(tcx, chin + 0.1 * HH, 0.78 * T.a, 0.3 * HH, 180, 360, 0, 28);
+    p.gradFill(hd, mul(O.tunic, [0.82, 0.8, 0.84]), mul(O.tunic, SH_CLOTH), light); p.poly(hd, null, ow * 0.8); }
   // torso
   if (dress) {
     const D = { a: 0.5 * W * 0.98, b: 0.5 * ((sole - 0.35 * HH) - (chin - 0.2 * HH)), nTop: 2.0, nBot: 3.0, egg: 0.35, asym: 0, rot: 0, noise: 0.006, seed: seed + 9 };
@@ -2610,6 +2678,13 @@ const romanFront = (p, key, opts = {}) => {
       if (O.toga) p.band([[tcx - 1.0 * T.a, chin - 0.1 * HH], [tcx + 1.1 * T.a, torsoBot - 0.1 * HH]], O.toga, 0.16 * HH, 1.6 * u);
       if (O.apron) p.poly([[tcx - 0.55 * T.a, torsoBot - 0.2 * HH], [tcx + 0.55 * T.a, torsoBot - 0.2 * HH], [tcx + 0.6 * T.a, torsoBot + 0.2 * HH], [tcx - 0.6 * T.a, torsoBot + 0.2 * HH]], O.apron, 1.6 * u);
       p.stroke([[tcx - 0.2 * T.a, chin + 0.02 * HH], [tcx, chin + 0.16 * HH], [tcx + 0.2 * T.a, chin + 0.02 * HH]], 2 * u);
+      if (O.hoodie) { // zipper, tali hoodie, kantong kanguru, rib hem, strap tas
+        p.stroke([[tcx, chin + 0.14 * HH], [tcx, torsoBot - 0.2 * HH]], 2.4 * u, mul(O.tunic, [0.55, 0.52, 0.6]));
+        for (const sd of [-1, 1]) { p.stroke(curve([tcx + sd * 0.16 * T.a, chin + 0.16 * HH], [tcx + sd * 0.24 * T.a, chin + 0.42 * HH], [tcx + sd * 0.18 * T.a, chin + 0.58 * HH]), 3 * u, "#ffffff"); p.dot(tcx + sd * 0.18 * T.a, chin + 0.6 * HH, 3 * u, INK); }
+        const pk = [[tcx - 0.55 * T.a, torsoBot - 0.62 * HH], [tcx + 0.55 * T.a, torsoBot - 0.62 * HH], [tcx + 0.42 * T.a, torsoBot - 0.24 * HH], [tcx - 0.42 * T.a, torsoBot - 0.24 * HH]];
+        p.poly(pk, mul(O.tunic, [0.88, 0.86, 0.9]), 2 * u);
+        if (O.bag) p.band([[tcx - 0.95 * T.a, chin + 0.1 * HH], [tcx + 0.8 * T.a, torsoBot - 0.3 * HH]], mul(O.bag, [0.85, 0.82, 0.86]), 0.11 * HH, 1.6 * u);
+      }
     }
   });
   p.inkRing(tp, ow, thick);
@@ -2651,7 +2726,8 @@ const romanFront = (p, key, opts = {}) => {
     p.band([[cx - H.a * 1.05, bandY], [cx + H.a * 1.05, bandY]], old ? "#a88a4a" : BRASS, 7 * u, 1.8 * u, "round");
     p.poly(rrect(cx - 4 * u, bandY - 0.55 * H.b, cx + 4 * u, bandY - 3 * u, 2 * u), old ? "#a88a4a" : BRASS, 1.5 * u);
     cheeks(p, H, cx, hc, light, ow, old, u);
-  } else if (O.cap) hatOn(p, { hat: "cap", cap: O.cap, jacket: O.tunic }, hp, H, cx, hc, light, seed, facing, false);
+  } else if (O.curly) { curlyHair(p, H, cx, hc, O.curly, u); if (O.capBack) capBack(p, H, cx, hc, O.capBack, light, thick, ow, u); }
+  else if (O.cap) hatOn(p, { hat: "cap", cap: O.cap, jacket: O.tunic }, hp, H, cx, hc, light, seed, facing, false);
   else if (O.hair) hatOn(p, { hat: "hair", hair: O.hair, jacket: O.tunic }, hp, H, cx, hc, light, seed, facing, false);
   else if (O.helmet && nohelmet) { // bald old head with white side tufts
     for (const s of [-1, 1]) p.ell(cx + s * 0.9 * H.a, hc - 0.1 * H.b, 0.22 * H.a, 0.3 * H.b, "#f4f1ea", 3 * u);
@@ -2662,7 +2738,7 @@ const romanFront = (p, key, opts = {}) => {
     p.clip(bd, () => { for (let i = -3; i <= 3; i++) p.stroke([[cx + i * 9 * u, hc + 0.45 * H.b], [cx + i * 7 * u, hc + 1.35 * H.b]], 1.2 * u, "#c9c4bb"); });
     p.inkRing(bd, ow * 0.8, thick);
   }
-  faceFront(p, cx, hc, W, expr, facing, look, lid, helmet, skin, O.beard ? O.beard : O.moustache, !!O.stout, opts.talk || 0);
+  faceFront(p, cx, hc, W, expr, facing, look, lid, helmet, skin, O.beard ? O.beard : O.moustache, !!O.stout);
   if (opts.glasses) { const gy = hc - 6 * u, gx = cx + 7 * u * facing;
     for (const sd of [-1, 1]) p.ell(gx + sd * 17 * u, gy, 15 * u, 13 * u, null, 3.2 * u);
     p.stroke([[gx - 2 * u, gy], [gx + 2 * u, gy]], 3 * u);
@@ -2718,31 +2794,40 @@ const fxWood = (p, seed) => { p.poly([[200, 420], [400, 400], [420, 560], [230, 
 
 const headCenter = (seed = 3) => { const H = headBlob(seed, 118, 0), HH = 2 * H.b; return 975 - 1.38 * HH - 1.08 * HH - H.b; };
 
-
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 function bg(top='#8fd3f4',bot='#e8f7d9'){const gr=g.createLinearGradient(0,0,0,960);gr.addColorStop(0,top);gr.addColorStop(.72,bot);gr.addColorStop(.721,'#7ec850');gr.addColorStop(1,'#5da83e');g.fillStyle=gr;g.fillRect(0,0,540,960);
 g.fillStyle='#fff';for(const[x,y,s]of[[80,90,1],[400,70,.8],[260,140,.6]]){g.beginPath();g.ellipse(x,y,55*s,24*s,0,0,7);g.ellipse(x+35*s,y+6*s,40*s,20*s,0,0,7);g.fill();}
-g.fillStyle='#f7d154';g.beginPath();g.arc(480,80,34,0,7);g.fill();}
-function label(t,x,y,s=22,c='#241726'){g.font=`900 ${s}px Arial`;g.textAlign='center';g.lineWidth=5;g.strokeStyle='#fff';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y);}
+g.fillStyle='#f7d154';g.beginPath();g.arc(480,80,34,0,7);g.fill();
+g.fillStyle='#00000018';g.beginPath();g.ellipse(270,905,230,26,0,0,7);g.fill();}
+function label(t,x,y,s=22){g.font=`900 ${s}px Arial`;g.textAlign='center';g.lineWidth=5;g.strokeStyle='#fff';g.strokeText(t,x,y);g.fillStyle='#241726';g.fillText(t,x,y);}
+// kamera Dinamis Viral: low-angle (karakter besar), Dutch tilt, whip-pan antar beat, push-in
+function cam(t,fn){const beat=Math.floor(t/2.5),lt=t-beat*2.5;
+const whip=lt<0.35?Math.sin((lt/0.35)*Math.PI)*(beat%2?46:-46):0; // whip cepat lalu mendarat
+const tilt=(beat%2?5.5:-5.5)*Math.PI/180, push=1+0.07*Math.min(1,lt/2.5);
+g.save();g.translate(270+whip,880);g.rotate(tilt);g.scale(push,push);g.translate(-270,-880);fn();g.restore();}
 function char(key,x,y,scale,opts={}){g.save();g.translate(x,y);g.scale(scale,scale);g.translate(-300,-975);romanFront(new Pen(g),key,opts);g.restore();}
-const idle=(t,seed=1)=>({bob:.006*Math.sin(t*3.3+seed),tilt:1.2*Math.sin(t*1.5+seed),headTilt:1.5*Math.sin(t*1.1+seed+1),blink:(t*30+seed*13)%53<3?1:0});
-function sheet(t){bg('#aee3ff','#fff3d6');label('KARAKTER ASLI SKILL ALTERNA',270,44,25);
-const cells=[['kasir','smile','wave','kasir wave'],['investor','stern','cross','investor cross'],['pekerja','grin','thumb','pekerja thumb'],
-['akuntan','neutral','write','akuntan write'],['legion','stern','shield','legion shield'],['old','snore','hang','old snore'],
-['toga','smile','belly','toga belly'],['civB','laugh','clap','civB laugh'],['workA','nervous','scratch','workA scratch']];
-cells.forEach((c,i)=>{const x=95+(i%3)*175,y=330+Math.floor(i/3)*285;char(c[0],x,y,.24,{expr:c[1],R:c[2],L:c[2]==='clap'?'clap':'hang',seed:3+i,wv:t*6,...idle(t,i)});label(c[3],x,y+28,16);});}
-function talkScene(t){bg();label('MULUT NGOMONG',270,60,30);const talk=Math.max(0,Math.sin(t*11))*.9+.1;
-char('kasir',190,900,.78,{expr:'smile',R:'point',L:'hip',talk,seed:3,wv:t*5,...idle(t,1)});
-char('investor',390,900,.62,{expr:t%2<1?'shock':'neutral',R:'cheek',L:'hang',glasses:true,seed:7,...idle(t,2)});}
-function exprScene(t){bg('#ffd9ec','#fff3d6');const ex=['neutral','grin','laugh','shock','nervous','stern','dazed','relief','squint','stubborn'];const e=ex[Math.floor(t*1.4)%ex.length];
-label('EKSPRESI: '+e.toUpperCase(),270,70,30);char('pekerja',270,920,.85,{expr:e,R:'up',L:'up',seed:5,wv:t*6,...idle(t,3)});}
-function walkScene(t){bg();label('JALAN + GESTUR',270,60,30);const x=60+((t*95)%430);
-char('kasir',x,900,.72,{expr:'grin',R:'swing',L:'swing',step:(t*1.6)%1,stepping:1,seed:3,wv:t*10,bob:Math.abs(Math.sin(t*10))*.02});
-char('akuntan',450,900,.58,{expr:'smile',R:'wave',L:'hang',seed:9,wv:t*8,...idle(t,4)});}
-function gestureScene(t){bg('#d9f2ff','#e8f7d9');const poses=['wave','point','thumb','clap','scratch','wipe','count','shrug','cheek','reach'];const p=poses[Math.floor(t*1.2)%poses.length];
-label('POSE: '+p.toUpperCase(),270,70,30);char('workB',270,920,.85,{expr:'smile',R:p,L:p==='clap'||p==='shrug'?p:'hip',seed:11,wv:t*7,...idle(t,5)});}
-function groupScene(t){bg('#ffe3b3','#e8f7d9');label('SEMUA CAST',270,60,32);
-[['kasir',90],['investor',190],['pekerja',290],['akuntan',390],['toga',480]].forEach((c,i)=>char(c[0],c[1],900,.55,{expr:['grin','smile','laugh','neutral','smile'][i],R:['wave','thumb','clap','point','up'][i],L:'hang',seed:3+i*2,wv:t*7+i,...idle(t,i)}));}
+const idle=(t,seed=1)=>({bob:.005*Math.sin(t*3.3+seed),tilt:1.1*Math.sin(t*1.5+seed),headTilt:1.4*Math.sin(t*1.1+seed+1),blink:(t*30+seed*13)%53<3?1:0});
+function sheet(t){bg('#aee3ff','#fff3d6');label('KARAKTER CIRI KUAT v2',270,46,27);
+const cells=[['kurir','semangat','wave','kurir wave'],['kurirTeal','grin','thumb','teal thumb'],['kurirUngu','malu','cheek','ungu malu'],
+['kurir','takut','up','kurir takut'],['kurirTeal','neutral','point','teal point'],['kurirUngu','laugh','clap','ungu clap']];
+cells.forEach((c,i)=>{const x=95+(i%3)*175,y=400+Math.floor(i/3)*360;char(c[0],x,y,.31,{expr:c[1],R:c[2],L:c[2]==='clap'||c[2]==='up'?c[2]:'hang',seed:3+i*2,wv:t*6,...idle(t,i)});label(c[3],x,y+34,17);});}
+function talkScene(t){bg();label('MULUT NGOMONG + JARI',270,60,29);cam(t,()=>{
+const talk=Math.max(0,Math.sin(t*11))*.9+.1;
+char('kurir',205,915,.92,{expr:'semangat',R:'point',L:'hip',talk,seed:3,wv:t*5,look:Math.sin(t*2),...idle(t,1)});
+char('kurirTeal',420,915,.68,{expr:t%2<1?'takut':'neutral',R:'cheek',L:'hang',seed:7,...idle(t,2)});});}
+function exprScene(t){bg('#ffd9ec','#fff3d6');const ex=['takut','semangat','malu','laugh','nervous','shock','grin','dazed'];const e=ex[Math.floor((t-5)*1.6)%ex.length];
+label('EKSPRESI: '+e.toUpperCase(),270,70,30);cam(t,()=>char('kurir',270,930,.98,{expr:e,R:'up',L:'up',seed:5,wv:t*6,...idle(t,3)}));}
+function walkScene(t){bg();label('DIAM - JALAN - DIAM',270,60,29);const lt=t-7.5;
+// gerak natural: diam 0.8dtk, jalan 1.2dtk, diam gestur
+let x=110,step=0,stepping=0,pose='hang',expr='neutral';
+if(lt>0.8&&lt<2.0){const k=(lt-0.8)/1.2;x=110+k*300;step=(lt*1.9)%1;stepping=1;pose='swing';expr='semangat';}
+else if(lt>=2.0){x=410;pose='wave';expr='grin';}
+cam(t,()=>{char('kurir',x,915,.88,{expr,R:pose,L:pose==='swing'?'swing':'hang',step,stepping,seed:3,wv:t*10,bob:stepping?Math.abs(Math.sin(t*12))*.02:.005*Math.sin(t*3.3),blink:(t*30)%53<3?1:0});
+char('kurirUngu',120,915,.6,{expr:'malu',R:'clap',L:'clap',seed:9,wv:t*8,...idle(t,4)});});}
+function gestureScene(t){bg('#d9f2ff','#e8f7d9');const poses=['wave','point','thumb','count','clap','shrug','scratch','reach'];const p=poses[Math.floor((t-10)*1.6)%poses.length];
+label('JARI GESTUR: '+p.toUpperCase(),270,70,29);cam(t,()=>char('kurir',270,930,.98,{expr:'grin',R:p,L:p==='clap'||p==='shrug'?p:'hip',seed:11,wv:t*7,...idle(t,5)}));}
+function groupScene(t){bg('#ffe3b3','#e8f7d9');label('SEMUA KURIR',270,60,32);cam(t,()=>{
+[['kurir',105,'wave','semangat'],['kurirTeal',270,'thumb','grin'],['kurirUngu',435,'clap','laugh']].forEach((c,i)=>char(c[0],c[1],915,.72,{expr:c[3],R:c[2],L:c[2]==='clap'?'clap':'hang',seed:3+i*2,wv:t*7+i,...idle(t,i)}));});}
 window.renderFrame=(t)=>{g.clearRect(0,0,540,960);
 if(t<2.5)sheet(t);else if(t<5)talkScene(t);else if(t<7.5)exprScene(t);else if(t<10)walkScene(t);else if(t<12.5)gestureScene(t);else groupScene(t);};
 window.pausePreview=()=>{};window.ready=true;renderFrame(0);

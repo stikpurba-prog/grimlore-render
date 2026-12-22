@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE tes karakter asli skill Alterna 15 detik 450 frame errors=', errors);
+console.log('DONE karakter kurir v2 ciri kuat jari mata besar 15 detik 450 frame errors=', errors);
