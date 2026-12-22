@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE karakter strip contoh kepala putih besar badan kapsul tanda besar ekspresi snap tanpa topi wanita rambut panjang kaki nyambung 450 frame errors=', errors);
+console.log('DONE karakter strip v2 tangan nempel badan lengan bahu siku rapat torso wave nyambung 450 frame errors=', errors);
