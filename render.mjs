@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE karakter putar v5 berputar 360 depan samping belakang kamera orbit 15 detik 450 frame errors=', errors);
+console.log('DONE karakter volume v6 shading gradasi badan tebal samping tidak gepeng 15 detik 450 frame errors=', errors);
