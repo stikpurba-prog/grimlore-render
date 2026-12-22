@@ -27,4 +27,4 @@ for (let f = START; f < END; f++) {
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
 }
 await browser.close();
-console.log('DONE karakter putar v8 rambut tidak tirai lengan samping jelas profil natural shading halus sepatu detail lipatan 450 frame errors=', errors);
+console.log('DONE karakter putar v9 rambut berhelai bergelombang muka hidup mata alis hidung pipi mulut telinga normal 450 frame errors=', errors);
