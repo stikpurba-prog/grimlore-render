@@ -202,10 +202,13 @@ function addSign(text, cx, cz, axis, camPos, n){
 
 for(const f of FAMS){
   const n = f.members.length;
+  const rawD = new THREE.Vector2(f.cam[0]-f.stand[0], f.cam[2]-f.stand[1]);
+  const dirD = f.axis==='x' ? new THREE.Vector2(0.22, Math.sign(rawD.y)||1).normalize()
+                            : new THREE.Vector2(Math.sign(rawD.x)||1, 0.22).normalize();
   f.members.forEach((name,i)=>{
     const off = (i-(n-1)/2)*1.28;
-    const x = f.stand[0] + (f.axis==='x'?off:0);
-    const z = f.stand[1] + (f.axis==='z'?off:0);
+    const x = f.stand[0] + (f.axis==='x'?off:0) + dirD.x*0.95;
+    const z = f.stand[1] + (f.axis==='z'?off:0) + dirD.y*0.95;
     byName[name].holder.position.set(x,0,z);
   });
   addProps(f.prop, f.stand[0], f.stand[1], f.axis, f.side);
@@ -237,10 +240,10 @@ const stops = ORDER.map(key=>{
   const side = key==='sugio' ? 0.45 : 0.22;
   const d = f.axis==='x' ? new THREE.Vector2(side, Math.sign(raw.y)||1).normalize()
                          : new THREE.Vector2(Math.sign(raw.x)||1, side).normalize();
-  const dist = 6.4 + n*0.62;
+  const dist = 4.7 + n*0.48;
   return {key, label:f.label, stand:f.stand, dir:d,
-    cam:new THREE.Vector3(f.stand[0]+d.x*dist, 1.85, f.stand[1]+d.y*dist),
-    look:new THREE.Vector3(f.stand[0]+(f.axis==='x'?-0.35:0), 1.22, f.stand[1]+(f.axis==='z'?-0.35:0))};
+    cam:new THREE.Vector3(f.stand[0]+d.x*dist, 1.72, f.stand[1]+d.y*dist),
+    look:new THREE.Vector3(f.stand[0]+(f.axis==='x'?-0.35:0), 1.12, f.stand[1]+(f.axis==='z'?-0.35:0))};
 });
 const FPS = 20, TOTAL = 1012, DUR = TOTAL/FPS;
 const PAUSE = 2.3, INTRO = 2.8, OUTRO = 3.4, TOUR = 13.0;
@@ -271,8 +274,8 @@ const TOUR_POS = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-128, 20, 38),
   new THREE.Vector3(-142, 17, -6),
   new THREE.Vector3(-138, 16, -48),
-  new THREE.Vector3(-150, 20, -78),
-  new THREE.Vector3(-118, 34, -52),
+  new THREE.Vector3(-136, 22, -72),
+  new THREE.Vector3(-112, 36, -38),
   new THREE.Vector3(-88, 44, 6),
 ]);
 const TOUR_LOOK = new THREE.CatmullRomCurve3([
@@ -285,7 +288,7 @@ const TOUR_LOOK = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-140, 2, 14),
   new THREE.Vector3(-142, 2, -30),
   new THREE.Vector3(-140, 2, -62),
-  new THREE.Vector3(-162, 2, -96),
+  new THREE.Vector3(-152, 2, -88),
   new THREE.Vector3(-132, 2, -18),
   new THREE.Vector3(-116, 2, 26),
 ]);
@@ -299,20 +302,20 @@ function camAt(time){
   const a = stops[s.i], b = stops[s.j];
   let pos, look;
   if(s.kind==='intro'){
-    const start = a.cam.clone().add(new THREE.Vector3(a.dir.x*13, 9.0, a.dir.y*13));
+    const start = a.cam.clone().add(new THREE.Vector3(a.dir.x*9, 6.0, a.dir.y*9));
     pos = start.lerp(a.cam, smooth(u)); look = a.look.clone();
   }else if(s.kind==='pause'){
     const ang = (-4.5+9*smooth(u))*Math.PI/180;
     const rel = a.cam.clone().sub(new THREE.Vector3(a.stand[0],0,a.stand[1]));
     const ca=Math.cos(ang), sa=Math.sin(ang);
-    pos = new THREE.Vector3(a.stand[0]+rel.x*ca-rel.z*sa, 1.85-0.15*Math.sin(u*Math.PI),
+    pos = new THREE.Vector3(a.stand[0]+rel.x*ca-rel.z*sa, 1.72-0.12*Math.sin(u*Math.PI),
                             a.stand[1]+rel.x*sa+rel.z*ca);
     look = a.look.clone();
   }else if(s.kind==='transit'){
     pos = a.cam.clone().lerp(b.cam, smooth(u));
     const lift = Math.sin(u*Math.PI), dm = b.cam.distanceTo(a.cam);
-    pos.y += lift*Math.min(11, 2.5+dm*0.09);
-    look = a.look.clone().lerp(b.look, smooth(u)); look.y += lift*1.2;
+    pos.y += lift*Math.min(7, 2.0+dm*0.05);
+    look = a.look.clone().lerp(b.look, smooth(u)); look.y = Math.max(look.y + lift*0.6, 1.7);
   }else if(s.kind==='tour'){
     const e = smooth(Math.min(1, u*1.04));
     pos = TOUR_POS.getPoint(e);
