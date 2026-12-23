@@ -10,10 +10,10 @@ const START = parseInt(process.argv[5] || '0'), END = parseInt(process.argv[6] |
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader', '--window-size=720,1280', '--hide-scrollbars',
+    '--enable-unsafe-swiftshader', '--window-size=1280,720', '--hide-scrollbars',
     '--force-device-scale-factor=1', '--allow-file-access-from-files'] });
 const page = await browser.newPage();
-await page.setViewport({ width: 720, height: 1280, deviceScaleFactor: 1 });
+await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
 let errors = 0;
 page.on('pageerror', e => { errors++; console.log('[pageerror]', e.message); });
 page.on('console', m => { if (m.type() === 'error') console.log('[console]', m.text()); });

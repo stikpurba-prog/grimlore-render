@@ -3,26 +3,26 @@
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#7db3dd;font-family:'Segoe UI',system-ui,sans-serif}
 canvas{display:block}
 #judul{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
- padding-top:11vh;pointer-events:none;opacity:0;z-index:5;text-align:center}
-#judul .kecil{color:#fff;font-weight:700;letter-spacing:.42em;font-size:30px;text-shadow:0 3px 14px rgba(0,40,80,.65)}
-#judul .besar{color:#fff;font-weight:900;letter-spacing:.04em;font-size:104px;line-height:1.02;
+ padding-top:6vh;pointer-events:none;opacity:0;z-index:5;text-align:center}
+#judul .kecil{color:#fff;font-weight:700;letter-spacing:.42em;font-size:26px;text-shadow:0 3px 14px rgba(0,40,80,.65)}
+#judul .besar{color:#fff;font-weight:900;letter-spacing:.04em;font-size:88px;line-height:1.02;
  text-shadow:0 6px 0 rgba(146,64,14,.85),0 14px 34px rgba(0,40,80,.6)}
-#judul .garis{width:340px;height:10px;border-radius:6px;background:#ffb703;margin-top:22px;box-shadow:0 4px 16px rgba(0,40,80,.5)}
+#judul .garis{width:420px;height:10px;border-radius:6px;background:#ffb703;margin-top:22px;box-shadow:0 4px 16px rgba(0,40,80,.5)}
 #penutup{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
  pointer-events:none;opacity:0;z-index:5;text-align:center;
  background:radial-gradient(ellipse at center,rgba(6,32,64,0) 30%,rgba(6,32,64,.55) 100%)}
-#penutup .soon{color:#ffb703;font-weight:900;letter-spacing:.30em;font-size:76px;text-shadow:0 6px 26px rgba(0,0,0,.65)}
-#penutup .segera{color:#fff;font-weight:700;letter-spacing:.5em;font-size:32px;margin-top:8px;text-shadow:0 3px 14px rgba(0,0,0,.7)}
-#penutup .cinta{color:#fff;font-weight:900;font-size:92px;margin-top:54px;line-height:1.05;
+#penutup .soon{color:#ffb703;font-weight:900;letter-spacing:.30em;font-size:64px;text-shadow:0 6px 26px rgba(0,0,0,.65)}
+#penutup .segera{color:#fff;font-weight:700;letter-spacing:.5em;font-size:28px;margin-top:8px;text-shadow:0 3px 14px rgba(0,0,0,.7)}
+#penutup .cinta{color:#fff;font-weight:900;font-size:78px;margin-top:36px;line-height:1.05;
  text-shadow:0 6px 0 rgba(157,23,77,.9),0 16px 38px rgba(0,0,0,.65)}
-#penutup .hati{color:#ff5d8f;font-size:64px;margin-top:10px;text-shadow:0 4px 18px rgba(0,0,0,.6)}
-#nama{position:fixed;left:0;right:0;bottom:7vh;text-align:center;pointer-events:none;opacity:0;z-index:5}
+#penutup .hati{color:#ff5d8f;font-size:52px;margin-top:8px;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+#nama{position:fixed;left:0;right:0;bottom:3.5vh;text-align:center;pointer-events:none;opacity:0;z-index:5}
 #nama span{display:inline-block;background:rgba(107,63,34,.92);color:#fff1d6;font-weight:800;letter-spacing:.14em;
- font-size:40px;padding:14px 38px;border-radius:16px;border:4px solid #fff1d6;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+ font-size:32px;padding:10px 30px;border-radius:16px;border:4px solid #fff1d6;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./"}}</script>
 </head><body>
-<div id="judul"><div class="kecil">SELAMAT DATANG DI</div><div class="besar">KAMPUNG<br>KITA</div><div class="garis"></div></div>
+<div id="judul"><div class="kecil">SELAMAT DATANG DI</div><div class="besar">KAMPUNG KITA</div><div class="garis"></div></div>
 <div id="nama"><span id="nama-teks"></span></div>
 <div id="penutup"><div class="soon">COMING SOON</div><div class="segera">SEGERA HADIR</div>
 <div class="cinta">Cinta Onty Onty</div><div class="hati">&#10084;</div></div>
@@ -34,7 +34,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from './GLTFLoader.js';
 
 const renderer = new THREE.WebGLRenderer({antialias:false, preserveDrawingBuffer:true});
-renderer.setSize(720,1280); renderer.setPixelRatio(1);
+renderer.setSize(1280,720); renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22;
@@ -47,7 +47,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(900,24,12), new THREE.Shader
  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
  fragmentShader:'varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=mix(vec3(0.84,0.90,0.96),vec3(0.16,0.42,0.80),smoothstep(0.0,0.55,h));gl_FragColor=vec4(c,1.0);}'}));
 scene.add(sky);
-const camera = new THREE.PerspectiveCamera(56, 720/1280, 0.1, 2000);
+const camera = new THREE.PerspectiveCamera(50, 1280/720, 0.1, 2000);
 scene.add(new THREE.HemisphereLight(0xd6ecff, 0x6a8f5a, 1.05));
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.9);
 sun.castShadow = true; sun.shadow.mapSize.set(1536,1536);
@@ -126,8 +126,8 @@ for(const t of TOKOH){
   card.add(lapis(t.body,false));
   const armPivot = lapis(t.arm,true);
   card.add(armPivot);
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42,24),
-    new THREE.MeshBasicMaterial({color:0x14301c, transparent:true, opacity:0.38, depthWrite:false}));
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.46,24),
+    new THREE.MeshBasicMaterial({color:0x14301c, transparent:true, opacity:0.44, depthWrite:false}));
   blob.rotation.x = -Math.PI/2; blob.position.y = 0.03; blob.scale.set(1,0.55,1);
   holder.add(blob);
   scene.add(holder);
@@ -179,7 +179,7 @@ function addProps(kind, cx, cz, axis, side){
     p=P(-1.8); box(p[0],0.42,p[1],0.9,0.84,0.75,WARNA.hijau); cyl(p[0]+0.9,0.75,p[1],0.04,1.5,WARNA.abu); }
 }
 function addSign(text, cx, cz, axis, camPos, n){
-  const off = -(n*0.56+0.7);
+  const off = -((n-1)/2*1.28+1.35);
   const sx = cx + (axis==='x'?off:0), sz = cz + (axis==='x'?0:off);
   const cv = document.createElement('canvas'); cv.width=1024; cv.height=288;
   const g = cv.getContext('2d');
@@ -190,10 +190,10 @@ function addSign(text, cx, cz, axis, camPos, n){
   do{ g.font='bold '+size+'px sans-serif'; size-=6; }while(g.measureText(text).width>940 && size>30);
   g.fillText(text,512,148);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy=4;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.15,0.61),
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.95,0.55),
     new THREE.MeshStandardMaterial({map:tex, side:THREE.DoubleSide, roughness:0.85,
       emissive:0xffffff, emissiveMap:tex, emissiveIntensity:0.32}));
-  m.position.set(sx,1.45,sz);
+  m.position.set(sx,1.32,sz);
   m.rotation.y = Math.atan2(camPos[0]-sx, camPos[2]-sz);
   m.castShadow = true; scene.add(m);
   for(const s of[-0.9,0.9])
@@ -203,7 +203,7 @@ function addSign(text, cx, cz, axis, camPos, n){
 for(const f of FAMS){
   const n = f.members.length;
   f.members.forEach((name,i)=>{
-    const off = (i-(n-1)/2)*1.12;
+    const off = (i-(n-1)/2)*1.28;
     const x = f.stand[0] + (f.axis==='x'?off:0);
     const z = f.stand[1] + (f.axis==='z'?off:0);
     byName[name].holder.position.set(x,0,z);
@@ -234,16 +234,16 @@ const famByKey = {}; FAMS.forEach(f=>famByKey[f.key]=f);
 const stops = ORDER.map(key=>{
   const f = famByKey[key], n = f.members.length;
   const raw = new THREE.Vector2(f.cam[0]-f.stand[0], f.cam[2]-f.stand[1]);
-  const side = key==='sugio' ? 0.62 : 0.28;
+  const side = key==='sugio' ? 0.45 : 0.22;
   const d = f.axis==='x' ? new THREE.Vector2(side, Math.sign(raw.y)||1).normalize()
                          : new THREE.Vector2(Math.sign(raw.x)||1, side).normalize();
-  const dist = key==='sugio' ? 8.4 : (f.axis==='x' ? 5.6 + n*0.85 : 4.8 + n*0.8);
+  const dist = 6.4 + n*0.62;
   return {key, label:f.label, stand:f.stand, dir:d,
-    cam:new THREE.Vector3(f.stand[0]+d.x*dist, 2.1, f.stand[1]+d.y*dist),
-    look:new THREE.Vector3(f.stand[0]+(f.axis==='x'?-0.55:0), 1.55, f.stand[1]+(f.axis==='z'?-0.55:0))};
+    cam:new THREE.Vector3(f.stand[0]+d.x*dist, 1.85, f.stand[1]+d.y*dist),
+    look:new THREE.Vector3(f.stand[0]+(f.axis==='x'?-0.35:0), 1.22, f.stand[1]+(f.axis==='z'?-0.35:0))};
 });
 const FPS = 20, TOTAL = 1012, DUR = TOTAL/FPS;
-const PAUSE = 2.6, INTRO = 3.0, OUTRO = 3.4;
+const PAUSE = 2.3, INTRO = 2.8, OUTRO = 3.4, TOUR = 13.0;
 const segs = []; let tt = 0;
 segs.push({t0:tt,t1:tt+INTRO,kind:'intro',i:0,j:0}); tt += INTRO;
 for(let i=0;i<stops.length;i++){
@@ -254,9 +254,41 @@ for(let i=0;i<stops.length;i++){
     segs.push({t0:tt,t1:tt+dur,kind:'transit',i,j:i+1}); tt += dur;
   }
 }
+segs.push({t0:tt,t1:tt+TOUR,kind:'tour',i:stops.length-1,j:stops.length-1}); tt += TOUR;
 segs.push({t0:tt,t1:tt+OUTRO,kind:'outro',i:stops.length-1,j:stops.length-1}); tt += OUTRO;
 const SKALA = DUR/tt;
 segs.forEach(s=>{ s.t0*=SKALA; s.t1*=SKALA; });
+
+// keliling desa luas setelah 10 rumah: selatan+masjid -> sekolah ->
+// pedesaan barat -> pasar -> tepi sawah -> naik lebar (tanpa potongan)
+const TOUR_POS = new THREE.CatmullRomCurve3([
+  stops[stops.length-1].cam.clone(),
+  new THREE.Vector3(52, 14, 128),
+  new THREE.Vector3(30, 20, 118),
+  new THREE.Vector3(-18, 22, 122),
+  new THREE.Vector3(-58, 20, 112),
+  new THREE.Vector3(-96, 24, 78),
+  new THREE.Vector3(-128, 20, 38),
+  new THREE.Vector3(-142, 17, -6),
+  new THREE.Vector3(-138, 16, -48),
+  new THREE.Vector3(-150, 20, -78),
+  new THREE.Vector3(-118, 34, -52),
+  new THREE.Vector3(-88, 44, 6),
+]);
+const TOUR_LOOK = new THREE.CatmullRomCurve3([
+  stops[stops.length-1].look.clone(),
+  new THREE.Vector3(40, 2, 100),
+  new THREE.Vector3(30, 2, 94),
+  new THREE.Vector3(-24, 2, 104),
+  new THREE.Vector3(-62, 2, 92),
+  new THREE.Vector3(-104, 2, 52),
+  new THREE.Vector3(-140, 2, 14),
+  new THREE.Vector3(-142, 2, -30),
+  new THREE.Vector3(-140, 2, -62),
+  new THREE.Vector3(-162, 2, -96),
+  new THREE.Vector3(-132, 2, -18),
+  new THREE.Vector3(-116, 2, 26),
+]);
 const smooth = u=>u*u*(3-2*u);
 const clamp01 = u=>Math.max(0,Math.min(1,u));
 
@@ -270,10 +302,10 @@ function camAt(time){
     const start = a.cam.clone().add(new THREE.Vector3(a.dir.x*13, 9.0, a.dir.y*13));
     pos = start.lerp(a.cam, smooth(u)); look = a.look.clone();
   }else if(s.kind==='pause'){
-    const ang = (-7+14*smooth(u))*Math.PI/180;
+    const ang = (-4.5+9*smooth(u))*Math.PI/180;
     const rel = a.cam.clone().sub(new THREE.Vector3(a.stand[0],0,a.stand[1]));
     const ca=Math.cos(ang), sa=Math.sin(ang);
-    pos = new THREE.Vector3(a.stand[0]+rel.x*ca-rel.z*sa, 2.1-0.2*Math.sin(u*Math.PI),
+    pos = new THREE.Vector3(a.stand[0]+rel.x*ca-rel.z*sa, 1.85-0.15*Math.sin(u*Math.PI),
                             a.stand[1]+rel.x*sa+rel.z*ca);
     look = a.look.clone();
   }else if(s.kind==='transit'){
@@ -281,9 +313,14 @@ function camAt(time){
     const lift = Math.sin(u*Math.PI), dm = b.cam.distanceTo(a.cam);
     pos.y += lift*Math.min(11, 2.5+dm*0.09);
     look = a.look.clone().lerp(b.look, smooth(u)); look.y += lift*1.2;
+  }else if(s.kind==='tour'){
+    const e = smooth(Math.min(1, u*1.04));
+    pos = TOUR_POS.getPoint(e);
+    look = TOUR_LOOK.getPoint(e);
   }else{
-    pos = a.cam.clone().add(new THREE.Vector3(a.dir.x*15*smooth(u), 11*smooth(u), a.dir.y*15*smooth(u)));
-    look = a.look.clone();
+    const endPos = TOUR_POS.getPoint(1), endLook = TOUR_LOOK.getPoint(1);
+    pos = endPos.clone().add(new THREE.Vector3(10*smooth(u), 16*smooth(u), 22*smooth(u)));
+    look = endLook.clone();
   }
   return {pos, look, seg:s, u};
 }
