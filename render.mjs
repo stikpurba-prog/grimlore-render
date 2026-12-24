@@ -1,7 +1,5 @@
-// Render Coming Soon Kampung Kita via GitHub Actions: kamera keliling 10 rumah
-// keluarga tanpa potongan, tokoh melambai, judul Kampung Kita + Coming Soon
-// Cinta Onty Onty. Workflow 1012 frame, gabung 20fps = 50,6 detik.
-// renderFrame(f/30), scene mengalikan 1.5 -> waktu video f/20.
+// Render trailer Kampung Kita v2 multi-sisi via GitHub Actions.
+// Workflow 1012 frame, renderFrame(f/30) = 33,73 detik @30fps.
 import puppeteer from 'puppeteer-core';
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -17,14 +15,14 @@ await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
 let errors = 0;
 page.on('pageerror', e => { errors++; console.log('[pageerror]', e.message); });
 page.on('console', m => { if (m.type() === 'error') console.log('[console]', m.text()); });
-await page.goto('file://' + path.join(here, 'scene-kampung-comingsoon.html'), { waitUntil: 'load', timeout: 120000 });
-await page.waitForFunction('window.ready===true', { timeout: 120000 });
+await page.goto('file://' + path.join(here, 'scene-trailer-v2.html'), { waitUntil: 'load', timeout: 120000 });
+await page.waitForFunction('window.ready===true', { timeout: 180000 });
 await page.evaluate(() => { if (window.pausePreview) window.pausePreview(); });
-console.log('READY errors=', errors, 'frames', START, END);
+console.log('READY trailer v2 errors=', errors, 'frames', START, END);
 for (let f = START; f < END; f++) {
   await page.evaluate((t) => window.renderFrame(t), f / 30);
   await page.screenshot({ path: path.join(OUT, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
   if (f % 50 === 0) console.log('frame', f);
 }
 await browser.close();
-console.log('DONE coming soon kampung kita', errors);
+console.log('DONE trailer kampung kita v2', errors);
