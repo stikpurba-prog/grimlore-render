@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<title>Kampung Kita — Trailer Coming Soon</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#7db3dd;font-family:'Segoe UI',system-ui,sans-serif}
+canvas{display:block}
+#judul{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ padding-top:7vh;pointer-events:none;opacity:0;z-index:5;text-align:center}
+#judul .kecil{color:#fff;font-weight:700;letter-spacing:.42em;font-size:26px;text-shadow:0 3px 14px rgba(0,40,80,.65)}
+#judul .besar{color:#fff;font-weight:900;letter-spacing:.04em;font-size:92px;line-height:1.02;
+ text-shadow:0 6px 0 rgba(146,64,14,.85),0 14px 34px rgba(0,40,80,.6)}
+#judul .garis{width:420px;height:10px;border-radius:6px;background:#ffb703;margin-top:22px;box-shadow:0 4px 16px rgba(0,40,80,.5)}
+#penutup{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ pointer-events:none;opacity:0;z-index:5;text-align:center;
+ background:radial-gradient(ellipse at center,rgba(6,32,64,0) 30%,rgba(6,32,64,.55) 100%)}
+#penutup .soon{color:#ffb703;font-weight:900;letter-spacing:.30em;font-size:64px;text-shadow:0 6px 26px rgba(0,0,0,.65)}
+#penutup .segera{color:#fff;font-weight:700;letter-spacing:.5em;font-size:28px;margin-top:8px;text-shadow:0 3px 14px rgba(0,0,0,.7)}
+#penutup .cinta{color:#fff;font-weight:900;font-size:82px;margin-top:36px;line-height:1.05;
+ text-shadow:0 6px 0 rgba(157,23,77,.9),0 16px 38px rgba(0,0,0,.65)}
+#penutup .hati{color:#ff5d8f;font-size:52px;margin-top:8px;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+#gelembung{position:fixed;left:50%;top:16vh;transform:translateX(-50%);pointer-events:none;opacity:0;z-index:6}
+#gelembung span{display:inline-block;background:#fff;color:#222;font-weight:800;font-size:44px;
+ padding:16px 38px;border-radius:28px;border:5px solid #222;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:7}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
+</head><body>
+<div id="judul"><div class="kecil">SELAMAT DATANG DI</div><div class="besar">KAMPUNG KITA</div><div class="garis"></div></div>
+<div id="gelembung"><span>&ldquo;Mau apa, Dan?&rdquo;</span></div>
+<div id="penutup"><div class="soon">COMING SOON</div><div class="segera">SEGERA HADIR</div><div class="cinta">Cinta Onty Onty</div><div class="hati">&#10084;</div></div>
+<div id="fade"></div>
+<script src="./trailer-data-1.js"></script>
+<script src="./trailer-data-2.js"></script>
+<script src="./trailer-data-3.js"></script>
+<script src="./trailer-data-4.js"></script>
+<script src="./trailer-data-5.js"></script>
+<script src="./multi-sisi-data-1.js"></script>
+<script src="./multi-sisi-data-2.js"></script>
+<script src="./multi-sisi-data-3.js"></script>
+<script src="./multi-sisi-data-4.js"></script>
+
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const renderer = new THREE.WebGLRenderer({antialias:false, preserveDrawingBuffer:true});
+renderer.setSize(1280,720); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xa8c8e0, 340, 900);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(900,24,12), new THREE.ShaderMaterial({
+ side:THREE.BackSide, depthWrite:false,
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:'varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=mix(vec3(0.84,0.90,0.96),vec3(0.16,0.42,0.80),smoothstep(0.0,0.55,h));gl_FragColor=vec4(c,1.0);}'}));
+scene.add(sky);
+const camera = new THREE.PerspectiveCamera(50, 1280/720, 0.1, 2000);
+scene.add(new THREE.HemisphereLight(0xd6ecff, 0x6a8f5a, 1.05));
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.9);
+sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-46; sun.shadow.camera.right=46; sun.shadow.camera.top=46; sun.shadow.camera.bottom=-46;
+sun.shadow.camera.near=10; sun.shadow.camera.far=340; sun.shadow.bias=-0.0004;
+scene.add(sun); scene.add(sun.target);
+
+const TEXMAP = window.KK_TEXMAP, TEXFILES = window.KK_TEXFILES;
+const texLoader = new THREE.TextureLoader();
+const texCache = {}, texImgs = {};
+const preloadTex = Promise.all(Object.entries(TEXFILES).map(([fn,src])=>new Promise(res=>{
+  const im = new Image(); im.onload = ()=>{ texImgs[fn]=im; res(); };
+  im.onerror = ()=>res(); im.src = src;
+})));
+function applyTextures(root){
+ root.traverse(o=>{
+  if(!o.isMesh) return;
+  const m = o.material, t = TEXMAP[m.name];
+  o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,0,0), 1.74);
+  o.castShadow = m.name!=='awan'; o.receiveShadow = true;
+  if(m.name==='kaca'){m.transparent=true;m.opacity=0.55;m.roughness=0.08;m.color.set(0x9fc4d8);}
+  if(m.name==='air'||m.name==='air_kolam'||m.name==='air_sawah'){m.transparent=true;m.opacity=0.82;m.roughness=0.08;}
+  if(!t) return;
+  if(!texCache[t[0]]){
+    const tex = new THREE.Texture(texImgs[t[0]]); tex.needsUpdate = true;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    texCache[t[0]] = tex;
+  }
+  const tex = texCache[t[0]].clone(); tex.needsUpdate = true;
+  tex.repeat.set(t[1], t[1]);
+  m.map = tex; m.needsUpdate = true;
+ });
+}
+function addUV(geo, mesh){
+ const pos = geo.attributes.position, nor = geo.attributes.normal;
+ const uv = new Float32Array(pos.count*2), v = new THREE.Vector3();
+ mesh.updateWorldMatrix(true,false);
+ for(let i=0;i<pos.count;i++){
+  v.set(pos.getX(i),pos.getY(i),pos.getZ(i)).applyMatrix4(mesh.matrixWorld);
+  const ax=Math.abs(nor.getX(i)), ay=Math.abs(nor.getY(i)), az=Math.abs(nor.getZ(i));
+  let u,w;
+  if(ay>=ax&&ay>=az){u=v.x;w=v.z;} else if(ax>=az){u=v.z;w=v.y;} else {u=v.x;w=v.y;}
+  uv[i*2]=u*0.4; uv[i*2+1]=w*0.4;
+ }
+ geo.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+}
+
+// ===== Karakter MULTI-SISI paket baru Bos (140 PNG) =====
+// Karakter berdiri arah hadap TETAP; kamera yang muter, gambar sisi dipilih
+// dari sudut kamera relatif arah hadap karakter (aturan 74).
+const SECTORS = ['depan','serong','kiri','belakang','belakang','belakang','kanan','serong2'];
+let imgSiap=0, imgTotal=0, duniaSiap=0;
+function cekSiap(){ if(duniaSiap>=3 && imgSiap>=imgTotal) window.ready=true; }
+const chars={};
+function buatKarakter(nama,x,z,hadapX,hadapZ,h=1.70){
+  const d=window.MULTI[nama]; const w=h*d.aspect;
+  const holder=new THREE.Group(); holder.position.set(x,0,z);
+  const pivot=new THREE.Group(); holder.add(pivot);
+  const texs={};
+  for(const [side,src] of Object.entries(d.sides)){ imgTotal++;
+    const tex=texLoader.load(src,()=>{imgSiap++;cekSiap();});
+    tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; texs[side]=tex; }
+  const mkMat=()=>new THREE.MeshStandardMaterial({transparent:true,alphaTest:0.05,side:THREE.DoubleSide,
+    roughness:0.85,emissive:0xffffff,emissiveIntensity:0.30,depthWrite:false});
+  const cardA=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mkMat());
+  const cardB=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mkMat());
+  cardA.position.y=h/2; cardB.position.y=h/2; cardB.position.z=0.001;
+  cardA.material.map=texs.depan; cardA.material.emissiveMap=texs.depan;
+  cardB.material.map=texs.depan; cardB.material.emissiveMap=texs.depan; cardB.material.opacity=0;
+  pivot.add(cardA); pivot.add(cardB);
+  const blob=new THREE.Mesh(new THREE.CircleGeometry(0.42,24),
+    new THREE.MeshBasicMaterial({color:0x14301c,transparent:true,opacity:0.42,depthWrite:false}));
+  blob.rotation.x=-Math.PI/2; blob.position.y=0.03; blob.scale.set(1,0.55,1); holder.add(blob);
+  scene.add(holder);
+  chars[nama]={holder,pivot,cardA,cardB,texs,x,z,h,
+    hadap:Math.atan2(hadapX-x,hadapZ-z), fase:Object.keys(chars).length*0.83};
+}
+buatKarakter('Firdan',-42.2,108.6,-42.2,118.6,1.70);
+buatKarakter('Sinta',-41.0,108.0,-40.2,118.0,1.65);
+buatKarakter('Lukman',-44.9,108.3,-43.4,118.3,1.72);
+buatKarakter('Mbak Warti',-137.6,13.2,-145,20,1.62);
+buatKarakter('Vina',-136.4,14.4,-145,20,1.63);
+buatKarakter('Pak Rusdi',-118,25.2,-111,34,1.68);
+buatKarakter('Bagas',-116.7,26.4,-111,34,1.70);
+function updateKarakter(time){
+  for(const nama in chars){ const c=chars[nama];
+    // Hadap TETAP: pivot dikunci ke arah hadap, tekstur sisi tetap depan.
+    // Kamera bergerak kecil, karakter tidak berputar mengikuti kamera.
+    c.pivot.rotation.y=c.hadap;
+    c.cardA.material.opacity=1; c.cardB.visible=false;
+    c.pivot.rotation.z=0.010*Math.sin(time*1.6+c.fase);
+    c.pivot.position.y=0.008*Math.sin(time*2.2+c.fase);
+    const br=1+0.006*Math.sin(time*2.2+c.fase);
+    c.cardA.scale.y=br;
+    if(nama==='Firdan' && time>4 && time<9.5){
+      c.pivot.rotation.z+=0.018*Math.sin(time*11);
+      c.pivot.position.y+=0.010*Math.abs(Math.sin(time*7));
+    }
+  }
+}
+
+const kartu=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.02,0.11),
+  new THREE.MeshStandardMaterial({color:0x181818,roughness:0.4}));
+kartu.castShadow=true; scene.add(kartu);
+async function muatGLB(b64){
+  const bin = atob(b64), gz = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) gz[i] = bin.charCodeAt(i);
+  const stream = new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).arrayBuffer();
+}
+const loader = new GLTFLoader();
+(async()=>{
+  await preloadTex;
+  const buf = await muatGLB(window.KK_GLB1 + window.KK_GLB2);
+  loader.parse(buf,'',g=>{
+    g.scene.traverse(o=>{ if(o.isMesh) addUV(o.geometry,o); });
+    applyTextures(g.scene);
+    scene.add(g.scene);
+    duniaSiap++; cekSiap();
+  },e=>console.error('GLB dunia gagal',e));
+  const motor = async (b64, x, z, rotY)=>{
+    const b = await muatGLB(b64);
+    loader.parse(b,'',g=>{
+      g.scene.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+      g.scene.position.set(x,0,z); g.scene.rotation.y = rotY;
+      scene.add(g.scene);
+      duniaSiap++; cekSiap();
+    },e=>console.error('GLB motor gagal',e));
+  };
+  motor(window.TR_PCX, -136.7, 16.9, 2.35);
+  motor(window.TR_CRF, -113.8, 28.6, -0.65);
+})();
+
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function setCam(pos,look,time){
+  camera.position.copy(pos); camera.lookAt(look);
+  const gx=Math.round(look.x/4)*4, gz=Math.round(look.z/4)*4;
+  if(gx!==window.__sgx||gz!==window.__sgz){ window.__sgx=gx; window.__sgz=gz;
+    sun.position.set(gx+55,85,gz+38); sun.target.position.set(gx,0,gz);
+    renderer.shadowMap.needsUpdate=true; }
+  updateKarakter(time); renderer.render(scene,camera);
+}
+window.pausePreview=()=>{};
+window.__renderer=renderer; window.__scene=scene; window.__camera=camera;
+const DUR=34;
+const KLIP=[
+ [0,4.0,V3(-92,27,58),V3(-108,20,52),V3(-138,2,18),V3(-137,2,17)],
+ [4.0,9.5,V3(-39.4,1.72,112.0),V3(-40.1,1.58,110.9),V3(-41.7,0.95,108.4),V3(-41.7,0.92,108.4)],
+ [9.5,12.5,V3(-43.0,1.68,111.6),V3(-43.7,1.56,110.7),V3(-44.9,0.98,108.3),V3(-44.9,0.95,108.3)],
+ [12.5,17.5,V3(-141.2,1.85,18.2),V3(-140.2,1.70,16.8),V3(-137.0,0.92,14.4),V3(-136.9,0.90,14.8)],
+ [17.5,22.5,V3(-111.8,1.9,32.8),V3(-112.8,1.74,31.2),V3(-116.2,0.92,26.8),V3(-115.9,0.90,27.0)],
+ [22.5,26.0,V3(-39.2,1.9,113.4),V3(-37.8,2.3,115.2),V3(-42.4,1.0,108.4),V3(-42.6,1.0,108.2)],
+ [26.0,30.0,V3(-124,6,46),V3(-116,14,54),V3(-139,1.5,16),V3(-138,1.5,15)],
+ [30.0,34.0,V3(-116,14,54),V3(-102,30,78),V3(-138,1.5,15),V3(-131,2,20)],
+];
+const smooth=u=>u*u*(3-2*u), clamp01=u=>Math.max(0,Math.min(1,u));
+const elJudul=document.getElementById('judul'), elPenutup=document.getElementById('penutup'),
+      elGelembung=document.getElementById('gelembung'), elFade=document.getElementById('fade');
+window.renderFrame=function(t){
+  for(const n in chars) chars[n].holder.visible=true;
+  const time=Math.min(DUR-0.001,Math.max(0,t));
+  let k=KLIP[KLIP.length-1];
+  for(const c of KLIP){ if(time<c[1]){k=c;break;} }
+  const u=smooth(clamp01((time-k[0])/(k[1]-k[0])));
+  const look=k[4].clone().lerp(k[5],u);
+  const ku=clamp01((time-6.4)/0.75);
+  kartu.visible=time>4.2;
+  kartu.position.set(-41.9+0.25*ku,0.95-0.92*ku*ku,109.1+0.2*ku);
+  kartu.rotation.set(ku*5.2,ku*2.1,ku*3.4);
+  elJudul.style.opacity=time<0.4?time/0.4:(time>3.4?Math.max(0,1-(time-3.4)/0.6):1);
+  elGelembung.style.opacity=(time>10.2&&time<12.2)?Math.min(1,(time-10.2)/0.3,(12.2-time)/0.3):0;
+  elPenutup.style.opacity=time>30.4?clamp01((time-30.4)/1.1):0;
+  let fade=0;
+  for(const c of KLIP.slice(1)){ const d=Math.abs(time-c[0]); if(d<0.16) fade=Math.max(fade,1-d/0.16); }
+  if(time<0.35) fade=Math.max(fade,1-time/0.35);
+  elFade.style.opacity=fade*0.92;
+  setCam(k[2].clone().lerp(k[3],u),look,time);
+};
+window.renderFrame(0);
+</script></body></html>
