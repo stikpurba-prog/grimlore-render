@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<title>Kampung Kita — 28 Karakter 3D Hidup v1</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#7db3dd;font-family:'Segoe UI',system-ui,sans-serif}
+canvas{display:block}
+#judul{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ padding-top:7vh;pointer-events:none;opacity:0;z-index:5;text-align:center}
+#judul .kecil{color:#fff;font-weight:700;letter-spacing:.42em;font-size:17px;text-shadow:0 3px 14px rgba(0,40,80,.65)}
+#judul .besar{color:#fff;font-weight:900;letter-spacing:.04em;font-size:54px;line-height:1.02;
+ text-shadow:0 6px 0 rgba(146,64,14,.85),0 14px 34px rgba(0,40,80,.6)}
+#judul .garis{width:420px;height:10px;border-radius:6px;background:#ffb703;margin-top:22px;box-shadow:0 4px 16px rgba(0,40,80,.5)}
+#penutup{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ pointer-events:none;opacity:0;z-index:5;text-align:center;
+ background:radial-gradient(ellipse at center,rgba(6,32,64,0) 30%,rgba(6,32,64,.55) 100%)}
+#penutup .soon{color:#ffb703;font-weight:900;letter-spacing:.30em;font-size:64px;text-shadow:0 6px 26px rgba(0,0,0,.65)}
+#penutup .segera{color:#fff;font-weight:700;letter-spacing:.5em;font-size:28px;margin-top:8px;text-shadow:0 3px 14px rgba(0,0,0,.7)}
+#penutup .cinta{color:#fff;font-weight:900;font-size:82px;margin-top:36px;line-height:1.05;
+ text-shadow:0 6px 0 rgba(157,23,77,.9),0 16px 38px rgba(0,0,0,.65)}
+#penutup .hati{color:#ff5d8f;font-size:52px;margin-top:8px;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+#gelembung{position:fixed;left:50%;top:16vh;transform:translateX(-50%);pointer-events:none;opacity:0;z-index:6}
+#gelembung span{display:inline-block;background:#fff;color:#222;font-weight:800;font-size:44px;
+ padding:16px 38px;border-radius:28px;border:5px solid #222;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+#nama{position:fixed;left:0;right:0;bottom:3.5vh;text-align:center;pointer-events:none;opacity:0;z-index:5}
+#nama span{display:inline-block;background:rgba(107,63,34,.92);color:#fff1d6;font-weight:800;letter-spacing:.14em;
+ font-size:19px;padding:10px 30px;border-radius:16px;border:4px solid #fff1d6;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
+</head><body>
+<div id="judul"><div class="kecil">KAMPUNG KITA</div><div class="besar">28 KARAKTER 3D HIDUP</div><div class="garis"></div></div>
+<div id="nama"><span id="nama-teks"></span></div>
+
+
+<script src="./trailer-data-1.js"></script>
+<script src="./trailer-data-2.js"></script>
+<script src="./trailer-data-3.js"></script>
+<script src="./trailer-data-5.js"></script>
+
+<script src="./char3d-data-1.js"></script>
+<script src="./char3d-data-2.js"></script>
+<script src="./char3d-data-3.js"></script>
+<script src="./char3d-data-4.js"></script>
+<script src="./char3d-data-5.js"></script>
+<script src="./char3d-data-6.js"></script>
+<script type="module" src="./scene-28-hidup-v1.js"></script>
+</body></html>
