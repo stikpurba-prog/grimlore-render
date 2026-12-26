@@ -1,0 +1,46 @@
+name: Render video
+on:
+  push:
+    branches: [contoh-render]
+  workflow_dispatch:
+    inputs:
+      penuh:
+        description: "Render video penuh"
+        type: boolean
+        default: false
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/siapkan
+      - run: python render.py cek
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cek, path: hasil/cek.jpg }
+  frame:
+    needs: cek
+    if: inputs.penuh
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        bagian: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/siapkan
+      - run: python render.py frame ${{ matrix.bagian }} 10
+      - uses: actions/upload-artifact@v4
+        with: { name: "frame-${{ matrix.bagian }}", path: hasil/frame }
+  gabung:
+    needs: frame
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/siapkan
+      - uses: actions/download-artifact@v4
+        with: { pattern: "frame-*", path: hasil/frame, merge-multiple: true }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python render.py video
+      - uses: actions/upload-artifact@v4
+        with: { name: video, path: hasil/video.mp4 }
+        
