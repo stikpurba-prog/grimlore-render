@@ -31,7 +31,8 @@ async function muat(prm){
   const kepala=obj.Kepala,utuh=kepala.geometry,ap=utuh.attributes.position,pos=[];
   for(let i=0;i<ap.count;i++)pos.push(ap.getX(i),ap.getY(i),ap.getZ(i));
   const h=Sistem.pisahMulut(pos,Array.from(utuh.index.array),prm.mulutY,pivot,skala);
-  if(!h.keping)throw new Error('mulut tidak ketemu: '+prm.nama);
+  // GLB ringan: keping mulut bisa menyatu ke kepala (Firdan). Tanpa keping, geometri utuh dipakai dan oval mulut menutup mulut bawaan di z wajah hasil pisahMulut.
+  if(!h.keping&&!h.z)throw new Error('mulut tidak ketemu: '+prm.nama);
   const tanpa=utuh.clone();tanpa.setIndex(h.idx);
   const mulut=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:warna([0.035,0.006,0.006])}));
   mulut.position.set(0,(prm.mulutY-pivot)/skala,h.z+0.001);kepala.add(mulut);
