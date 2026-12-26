@@ -1,0 +1,20 @@
+name: Render karakter18
+on:
+  push:
+    branches: [contoh-render]
+    paths: [karakter18.py, render_karakter18.py]
+jobs:
+  karakter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python render_karakter18.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karakter18
+          path: |
+            semua_18.png
+            k18/*.png
