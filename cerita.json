@@ -1,16 +1,81 @@
 {
-  "fps": 30, "durasi": 6, "lebar": 1280, "tinggi": 720,
+  "fps": 30,
+  "durasi": 6,
+  "lebar": 1280,
+  "tinggi": 720,
   "tokoh": {
-    "firdan": { "file": "aset/09-Firdan.glb", "gerak": [
-      { "t": 0,   "x": -2.6, "z": 0, "hadap": 90, "aksi": "Jalan" },
-      { "t": 2.5, "x": -0.6, "z": 0, "hadap": 90, "aksi": "Diam" },
-      { "t": 3.5, "x": -0.6, "z": 0, "hadap": 45, "aksi": "Lambai" } ] },
-    "sinta":  { "file": "aset/26-Sinta.glb", "gerak": [
-      { "t": 0,   "x": 0.7, "z": 0, "hadap": -40, "aksi": "Diam" },
-      { "t": 4.0, "x": 0.7, "z": 0, "hadap": -40, "aksi": "Lambai" } ] }
+    "firdan": {
+      "file": "aset/09-Firdan.glb",
+      "gerak": [
+        {
+          "t": 0,
+          "x": -2.6,
+          "z": 0,
+          "hadap": 90,
+          "aksi": "Jalan"
+        },
+        {
+          "t": 2.5,
+          "x": -0.6,
+          "z": 0,
+          "hadap": 90,
+          "aksi": "Diam"
+        },
+        {
+          "t": 3.5,
+          "x": -0.6,
+          "z": 0,
+          "hadap": 45,
+          "aksi": "Lambai"
+        }
+      ]
+    },
+    "sinta": {
+      "file": "aset/26-Sinta.glb",
+      "gerak": [
+        {
+          "t": 0,
+          "x": 0.7,
+          "z": 0,
+          "hadap": -40,
+          "aksi": "Diam"
+        },
+        {
+          "t": 4.0,
+          "x": 0.7,
+          "z": 0,
+          "hadap": -40,
+          "aksi": "Lambai"
+        }
+      ]
+    }
   },
   "kamera": [
-    { "t": 0, "posisi": [0, 1.7, 5.6], "lihat": [-0.6, 0.95, 0] },
-    { "t": 6, "posisi": [0, 1.5, 3.6], "lihat": [0, 1.05, 0] }
+    {
+      "t": 0,
+      "posisi": [
+        0,
+        1.6,
+        4.2
+      ],
+      "lihat": [
+        -0.6,
+        1.2,
+        0
+      ]
+    },
+    {
+      "t": 6,
+      "posisi": [
+        0,
+        1.45,
+        2.8
+      ],
+      "lihat": [
+        0,
+        1.2,
+        0
+      ]
+    }
   ]
 }
