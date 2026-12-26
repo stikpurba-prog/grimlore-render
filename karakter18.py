@@ -158,3 +158,5 @@ with sync_playwright() as pw:
         open(n+'.svg','w').write(sv)
         g=br.new_page(viewport={'width':w,'height':h},device_scale_factor=2); g.set_content('<body style="margin:0">'+sv+'</body>'); g.screenshot(path=n+'.png'); g.close()
     br.close()
+
+# picu render karakter18
