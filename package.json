@@ -1,1 +1,1 @@
-{"dependencies":{"puppeteer-core":"^26.3.0"},"description":"Tes render Three.js di GitHub Actions","name":"grimlore-render","private":true,"type":"module","version":"1.0.0"}
+{ "private": true, "dependencies": { "three": "0.160.0" } }

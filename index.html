@@ -1,0 +1,81 @@
+<!doctype html><html><meta charset="utf-8">
+<style>html,body{margin:0;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const cerita = await (await fetch('cerita.json')).json();
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(cerita.lebar, cerita.tinggi); renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#a9dcf5');
+const camera = new THREE.PerspectiveCamera(35, cerita.lebar / cerita.tinggi, 0.1, 200);
+scene.add(new THREE.HemisphereLight('#ffffff', '#8a9a70', 1.7));
+const matahari = new THREE.DirectionalLight('#fff4e0', 1.8);
+matahari.position.set(3, 7, 5); matahari.castShadow = true; matahari.shadow.mapSize.set(2048, 2048); scene.add(matahari);
+const tanah = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#78b860' }));
+tanah.rotation.x = -Math.PI / 2; tanah.receiveShadow = true; scene.add(tanah);
+// ganti tanah di atas dengan map kampung: scene.add((await pemuat.loadAsync('aset/kampung.glb')).scene)
+
+const pemuat = new GLTFLoader();
+const tokoh = {};
+for (const [nama, d] of Object.entries(cerita.tokoh)) {
+  const g = await pemuat.loadAsync(d.file);
+  g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const wadah = new THREE.Group(); wadah.add(g.scene); scene.add(wadah);
+  const mixer = new THREE.AnimationMixer(g.scene);
+  const aksi = Object.fromEntries(g.animations.map(k => [k.name, mixer.clipAction(k)]));
+  for (const g1 of d.gerak) if (!aksi[g1.aksi]) throw new Error(`${nama}: aksi "${g1.aksi}" tidak ada`);
+  tokoh[nama] = { wadah, mixer, aksi, gerak: d.gerak };
+}
+
+// cari dua kunci di sekitar waktu t
+function antara(kunci, t) {
+  let i = 0; while (i < kunci.length - 1 && kunci[i + 1].t <= t) i++;
+  const a = kunci[i], b = kunci[Math.min(i + 1, kunci.length - 1)];
+  const u = b.t > a.t ? THREE.MathUtils.clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
+  return [a, b, u];
+}
+const BAUR = 0.3; // detik peralihan antargerakan
+
+window.gambar = (frame) => {
+  const t = frame / cerita.fps;
+  for (const w of Object.values(tokoh)) {
+    const [a, b, u] = antara(w.gerak, t);
+    w.wadah.position.set(THREE.MathUtils.lerp(a.x, b.x, u), 0, THREE.MathUtils.lerp(a.z, b.z, u));
+    const belok = THREE.MathUtils.clamp((t - a.t) / BAUR, 0, 1);
+    const i = w.gerak.indexOf(a), lalu = w.gerak[Math.max(i - 1, 0)];
+    w.wadah.rotation.y = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(lalu.hadap, a.hadap, belok));
+    // bobot diatur langsung dari t, supaya frame mana pun bisa digambar sendiri
+    for (const k of Object.values(w.aksi)) { k.stop(); }
+    const pakai = (nama, bobot) => { const k = w.aksi[nama]; k.play(); k.setEffectiveWeight(bobot); k.time = t % k.getClip().duration; };
+    if (i > 0 && belok < 1 && lalu.aksi !== a.aksi) { pakai(lalu.aksi, 1 - belok); pakai(a.aksi, belok); }
+    else pakai(a.aksi, 1);
+    w.mixer.update(0);
+  }
+  const [a, b, u] = antara(cerita.kamera, t);
+  const e = u * u * (3 - 2 * u);
+  camera.position.fromArray(a.posisi).lerp(new THREE.Vector3().fromArray(b.posisi), e);
+  camera.lookAt(new THREE.Vector3().fromArray(a.lihat).lerp(new THREE.Vector3().fromArray(b.lihat), e));
+  renderer.render(scene, camera);
+};
+
+// cek otomatis; mengembalikan daftar masalah
+window.periksa = (frame) => {
+  window.gambar(frame); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  const masalah = [], daftar = Object.entries(tokoh);
+  for (const [nama, w] of daftar) {
+    const kotak = new THREE.Box3().setFromObject(w.wadah, true);
+    if (Math.abs(kotak.min.y) > 0.08) masalah.push(`${nama}: kaki melayang/tenggelam ${kotak.min.y.toFixed(2)} m`);
+    const kepala = new THREE.Box3().setFromObject(w.wadah.getObjectByName('Kepala'), true).getCenter(new THREE.Vector3()).project(camera);
+    if (Math.abs(kepala.x) > 0.95 || Math.abs(kepala.y) > 0.95) masalah.push(`${nama}: kepala keluar layar`);
+  }
+  for (let i = 0; i < daftar.length; i++) for (let j = i + 1; j < daftar.length; j++)
+    if (daftar[i][1].wadah.position.distanceTo(daftar[j][1].wadah.position) < 0.55)
+      masalah.push(`${daftar[i][0]} dan ${daftar[j][0]} saling menembus`);
+  return masalah;
+};
+window.info = { total: Math.round(cerita.durasi * cerita.fps), lebar: cerita.lebar, tinggi: cerita.tinggi, fps: cerita.fps };
+window.siap = true;
+</script></html>
