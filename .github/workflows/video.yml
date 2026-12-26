@@ -20,7 +20,7 @@ jobs:
         with: { name: cek, path: hasil/cek.jpg }
   frame:
     needs: cek
-    if: inputs.penuh
+    if: inputs.penuh || contains(github.event.head_commit.message, '[penuh]')
     runs-on: ubuntu-latest
     strategy:
       matrix:
